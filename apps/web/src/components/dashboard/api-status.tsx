@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { StatusBadge, type StatusTone } from "@/components/common/status-badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { apiGet } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
 type Result = HealthStatus | "offline";
@@ -25,24 +25,22 @@ function describe(state: State): { tone: StatusTone; icon: typeof CircleX; label
   return { tone: "danger", icon: Database, label: "Database unreachable" };
 }
 
-async function fetchHealth(signal?: AbortSignal): Promise<Result> {
-  try {
-    const response = await apiGet<HealthStatus>("/health", { signal });
-    return response.success ? response.data : "offline";
-  } catch {
-    return "offline";
-  }
+async function fetchHealth(): Promise<Result> {
+  const response = await api<HealthStatus>("GET", "/health");
+  return response.success ? response.data : "offline";
 }
 
 export function ApiStatus() {
   const [state, setState] = useState<State>("checking");
 
   useEffect(() => {
-    const controller = new AbortController();
-    void fetchHealth(controller.signal).then((result) => {
-      if (!controller.signal.aborted) setState(result);
+    let active = true;
+    void fetchHealth().then((result) => {
+      if (active) setState(result);
     });
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const recheck = useCallback(async () => {

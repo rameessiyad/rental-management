@@ -33,7 +33,7 @@ export default function SettingsPage() {
         <EmptyState
           icon={modulePlaceholders.settings.icon}
           title="Account and company settings are coming soon"
-          description="Profile, roles and permissions arrive with authentication."
+          description="Editing your profile, company and team arrives in a later phase."
         />
       </div>
     </PageContainer>

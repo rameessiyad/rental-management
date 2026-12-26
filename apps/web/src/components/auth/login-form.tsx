@@ -1,34 +1,51 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { loginSchema, type LoginInput } from "@rental/shared";
-import { Eye, EyeOff, Info } from "lucide-react";
+import { loginSchema, type LoginData, type LoginInput, type SessionContext } from "@rental/shared";
+import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { authLinkClass } from "@/components/auth/auth-frame";
+import { FormAlert } from "@/components/auth/form-alert";
+import { PasswordInput } from "@/components/auth/password-input";
+import { SubmitButton } from "@/components/auth/submit-button";
 import { fieldA11yProps, FormField } from "@/components/common/form-field";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { api, safeNextPath } from "@/lib/api-client";
 
-export function LoginForm() {
-  const [showPassword, setShowPassword] = useState(false);
-  const [showNotice, setShowNotice] = useState(false);
+export function LoginForm({ next, notice }: { next?: string; notice?: string }) {
+  const [failure, setFailure] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
   const {
     register,
     control,
     handleSubmit,
-    formState: { errors },
-  } = useForm<LoginInput>({
+    formState: { errors, isSubmitting },
+  } = useForm<LoginInput, unknown, LoginData>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "", remember: false },
   });
 
-  const PasswordIcon = showPassword ? EyeOff : Eye;
+  const submit = handleSubmit(async (values) => {
+    setFailure(null);
+    const result = await api<SessionContext>("POST", "/auth/login", values);
+    if (!result.success) {
+      setFailure(result.error.message);
+      return;
+    }
+    setRedirecting(true);
+    // A full load, so nothing from a previous session survives.
+    window.location.assign(safeNextPath(next));
+  });
 
   return (
-    <form noValidate onSubmit={handleSubmit(() => setShowNotice(true))} className="space-y-5">
+    <form noValidate method="post" onSubmit={submit} className="space-y-5">
+      {notice && !failure && <FormAlert tone="info">{notice}</FormAlert>}
+      {failure && <FormAlert tone="error">{failure}</FormAlert>}
+
       <FormField id="email" label="Work email" error={errors.email?.message}>
         <Input
           type="email"
@@ -40,67 +57,44 @@ export function LoginForm() {
       </FormField>
 
       <FormField id="password" label="Password" error={errors.password?.message}>
-        <div className="relative">
-          <Input
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            placeholder="Enter your password"
-            className="pr-11"
-            {...fieldA11yProps("password", errors.password?.message)}
-            {...register("password")}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="text-muted-foreground absolute top-1/2 right-1.5 -translate-y-1/2 active:not-aria-[haspopup]:-translate-y-1/2"
-            onClick={() => setShowPassword((value) => !value)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
-            aria-pressed={showPassword}
-          >
-            <PasswordIcon />
-          </Button>
-        </div>
+        <PasswordInput
+          autoComplete="current-password"
+          placeholder="Enter your password"
+          {...fieldA11yProps("password", errors.password?.message)}
+          {...register("password")}
+        />
       </FormField>
 
-      <div className="flex items-center gap-2">
-        <Controller
-          control={control}
-          name="remember"
-          render={({ field }) => (
-            <Checkbox
-              id="remember"
-              checked={field.value}
-              onCheckedChange={(checked) => field.onChange(checked === true)}
-            />
-          )}
-        />
-        <Label htmlFor="remember" className="text-muted-foreground font-medium">
-          Keep me signed in
-        </Label>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Controller
+            control={control}
+            name="remember"
+            render={({ field }) => (
+              <Checkbox
+                id="remember"
+                checked={field.value}
+                onCheckedChange={(checked) => field.onChange(checked === true)}
+              />
+            )}
+          />
+          <Label htmlFor="remember" className="text-muted-foreground font-medium">
+            Remember me
+          </Label>
+        </div>
+        <Link href={"/forgot-password" as Route} className={`${authLinkClass} text-sm`}>
+          Forgot password?
+        </Link>
       </div>
 
-      <Button type="submit" size="lg" className="w-full">
+      <SubmitButton pending={isSubmitting || redirecting} className="w-full">
         Sign in
-      </Button>
-
-      {showNotice && (
-        <div role="status" className="bg-secondary flex gap-3 rounded-md p-3 text-sm">
-          <Info className="mt-0.5 size-4 shrink-0" />
-          <p>
-            Sign-in isn’t available yet; authentication arrives in the next phase. Your details were
-            not sent anywhere.
-          </p>
-        </div>
-      )}
+      </SubmitButton>
 
       <p className="text-muted-foreground text-center text-sm">
-        Just looking?{" "}
-        <Link
-          href="/dashboard"
-          className="text-foreground decoration-signal font-bold underline decoration-2 underline-offset-4"
-        >
-          Explore the dashboard preview
+        New to Rental?{" "}
+        <Link href={"/register" as Route} className={authLinkClass}>
+          Create your workspace
         </Link>
       </p>
     </form>

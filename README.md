@@ -1,7 +1,8 @@
 # Rental
 
-Multi-tenant equipment rental management SaaS. **Phase 1: foundation only.** There are no rental
-business modules and no authentication yet; the dashboard shows static sample data.
+Multi-tenant equipment rental management SaaS. Authentication, company onboarding, tenant
+isolation and roles are in place. There are no rental business modules yet; the dashboard shows
+static sample data.
 
 ## Stack
 
@@ -48,7 +49,8 @@ npm install           # also generates the Prisma client
 npm run dev              # web on http://localhost:3000, API on http://localhost:4000
 ```
 
-Both apps run without a database. `GET /api/v1/health` then reports `"database": "not_configured"`.
+Sign-in and registration need a database (see [Connecting Neon](#connecting-neon)). Without one,
+`GET /api/v1/health` reports `"database": "not_configured"`.
 
 ## Environment variables
 
@@ -57,15 +59,20 @@ cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env
 ```
 
-| File                  | Variable              | Required                     | Purpose                                     |
-| --------------------- | --------------------- | ---------------------------- | ------------------------------------------- |
-| `apps/api/.env`       | `DATABASE_URL`        | In production                | Neon **pooled** connection, used at runtime |
-| `apps/api/.env`       | `DIRECT_URL`          | For migrations               | Neon **direct** connection, used by the CLI |
-| `apps/api/.env`       | `PORT`                | No (`4000`)                  | API port                                    |
-| `apps/api/.env`       | `NODE_ENV`            | No (`development`)           | `development`, `test` or `production`       |
-| `apps/api/.env`       | `LOG_LEVEL`           | No (`info`)                  | Pino log level                              |
-| `apps/api/.env`       | `CORS_ORIGINS`        | No (`http://localhost:3000`) | Comma-separated allowed browser origins     |
-| `apps/web/.env      ` | `NEXT_PUBLIC_API_URL` | No (`http://localhost:4000`) | API base URL, inlined at build time         |
+| File            | Variable                   | Required           | Purpose                                     |
+| --------------- | -------------------------- | ------------------ | ------------------------------------------- |
+| `apps/api/.env` | `DATABASE_URL`             | In production      | Neon **pooled** connection, used at runtime |
+| `apps/api/.env` | `DIRECT_URL`               | For migrations     | Neon **direct** connection, used by the CLI |
+| `apps/api/.env` | `JWT_ACCESS_SECRET`        | In production      | Signs access tokens, 32+ characters         |
+| `apps/api/.env` | `SMTP_URL`, `MAIL_FROM`    | In production      | Sends password reset emails                 |
+| `apps/api/.env` | `APP_URL`                  | In production      | Web address used in emailed links           |
+| `apps/api/.env` | `CORS_ORIGINS`             | In production      | Web origins allowed to make changes         |
+| `apps/api/.env` | `TRUST_PROXY`              | No (`loopback`)    | Proxies trusted for the client IP           |
+| `apps/api/.env` | `AUTH_RATE_LIMIT`          | No (`30`)          | Sign-in attempts per IP per 15 minutes      |
+| `apps/api/.env` | `ACCESS_TOKEN_TTL_SECONDS` | No (`900`)         | Access token lifetime                       |
+| `apps/api/.env` | `PORT`, `LOG_LEVEL`        | No                 | API port and log level                      |
+| `apps/api/.env` | `NODE_ENV`                 | No (`development`) | Set `production` for Secure cookies         |
+| `apps/web/.env` | `API_URL`                  | No (`:4000`)       | Where Next forwards `/api/v1` (build time)  |
 
 The API validates its variables at startup and exits with a readable message if one is invalid.
 `.env` files are git-ignored.
@@ -76,7 +83,7 @@ The API validates its variables at startup and exits with a readable message if 
 2. Open **Connect** and copy the connection string with connection pooling **on** into
    `DATABASE_URL`, then with pooling **off** into `DIRECT_URL`. Changing `sslmode=require` to
    `sslmode=verify-full` keeps certificate verification explicit.
-3. Verify and apply the initial migration:
+3. Verify and apply the migrations:
 
 ```bash
 npm run db:check         # confirms the runtime connection
@@ -101,6 +108,36 @@ Review each new migration and remove any statement that drops it.
 | `npm run check`                              | Format check, typecheck, lint and build     |
 | `npm run db:generate`, `npm run db:validate` | Prisma client generation, schema validation |
 | `npm run db:studio`                          | Prisma Studio                               |
+| `npm test -w @rental/api`                    | Integration tests on a temporary Postgres   |
+
+## Authentication and tenancy
+
+- **One origin.** The browser calls `/api/v1` on the web app, which forwards to the API, so all
+  cookies are first-party. Tokens are only ever in HttpOnly cookies.
+- **Tokens.** A 15-minute access JWT and a single-use refresh token that rotates. Replaying a used
+  one revokes the session. A session lasts 1 day, or 30 with "Remember me".
+- **Active company.** Stored on the server-side session. Tenant-scoped handlers take it from
+  `tenantOf(res)`, never from the request. Only `POST /tenants/switch` accepts a tenant ID, and
+  it checks membership.
+- **Permissions.** Declared in `packages/shared/src/rbac.ts` and enforced with
+  `requirePermission()`. A new permission also needs a migration that inserts it, and grants for
+  existing roles.
+- **Business types** are rows in `business_types`; add one with a migration.
+
+| Route                                                             | Access          |
+| ----------------------------------------------------------------- | --------------- |
+| `POST /auth/register`, `/login`, `/refresh`, `/logout`            | Public          |
+| `POST /auth/forgot-password`, `/reset-password`, `/check-email`   | Public          |
+| `GET /business-types`                                             | Public          |
+| `GET /auth/me`, `GET` and `POST /tenants`, `POST /tenants/switch` | Signed in       |
+| `GET /tenants/current`                                            | `tenant:read`   |
+| `PATCH /tenants/current`                                          | `tenant:update` |
+| `GET /tenants/current/members`                                    | `member:read`   |
+| `GET /tenants/current/roles`                                      | `role:read`     |
+| `PUT /tenants/current/members/:membershipId/role`                 | `role:assign`   |
+
+The tests start their own PostgreSQL from the `embedded-postgres` binaries and never touch the
+database in `.env`.
 
 ## Conventions
 
@@ -126,7 +163,7 @@ that the generated imports use `@/lib/utils` and no unwanted dependency was adde
 **Multi-tenancy.** Every tenant-owned table has `tenantId`, and relations between such tables use
 composite `(tenantId, id)` foreign keys, so the database rejects cross-tenant links. It does not
 filter queries: every query must still be scoped by the tenant of the authenticated user.
-`Permission` is a global catalogue. `UserRole.branchId` is null for a tenant-wide grant.
+`Permission` and `BusinessType` are global catalogues. `UserRole.branchId` is null for a tenant-wide grant.
 
 **Appearance preferences.** Accent color, density, corner style, motion and sidebar state are
 managed in [`apps/web/src/lib/appearance/`](apps/web/src/lib/appearance/) and saved in

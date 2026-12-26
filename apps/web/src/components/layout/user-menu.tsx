@@ -2,6 +2,8 @@
 
 import { LogOut, Palette, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
+import { logout, useSession } from "@/components/auth/session-provider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -12,10 +14,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-// Placeholder identity until authentication is implemented.
-const user = { name: "Demo User", email: "demo@example.com", initials: "DU" };
+function initialsOf(name: string) {
+  const words = name.trim().split(/\s+/);
+  const last = words.length > 1 ? words.at(-1)! : "";
+  return `${[...words[0]!][0] ?? ""}${[...last][0] ?? ""}`.toUpperCase();
+}
 
 export function UserMenu() {
+  const { user } = useSession();
+
+  async function signOut() {
+    if (!(await logout())) toast.error("Couldn’t sign out. Check your connection and try again.");
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -24,14 +35,14 @@ export function UserMenu() {
       >
         <Avatar className="size-9">
           <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
-            {user.initials}
+            {initialsOf(user.fullName)}
           </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel>
-          <span className="text-foreground block text-sm font-semibold">{user.name}</span>
-          <span className="block font-normal">{user.email}</span>
+          <span className="text-foreground block text-sm font-semibold">{user.fullName}</span>
+          <span className="block truncate font-normal">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled>
@@ -51,11 +62,9 @@ export function UserMenu() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/login">
-            <LogOut />
-            Log out
-          </Link>
+        <DropdownMenuItem onSelect={() => void signOut()}>
+          <LogOut />
+          Log out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

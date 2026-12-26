@@ -350,3 +350,8 @@ html[data-motion="reduced"] *::after {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Edge draws its own reveal button; password fields already have one. */
+input[type="password"]::-ms-reveal {
+  display: none;
+}

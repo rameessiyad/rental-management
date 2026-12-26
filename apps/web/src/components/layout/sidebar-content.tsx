@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo, LogoMark } from "@/components/brand/logo";
+import { CompanySwitcher } from "@/components/layout/company-switcher";
 import { SidebarLink, type SidebarVariantProps } from "@/components/layout/sidebar-link";
 import { findNavItem, navigation, settingsItem } from "@/config/navigation";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,10 @@ export function SidebarContent({ collapsed, onNavigate }: SidebarVariantProps) {
         >
           {collapsed ? <LogoMark /> : <Logo />}
         </Link>
+      </div>
+
+      <div className="border-sidebar-line shrink-0 border-b px-3 py-2">
+        <CompanySwitcher collapsed={collapsed} />
       </div>
 
       <nav

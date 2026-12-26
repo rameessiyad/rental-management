@@ -18,4 +18,16 @@ export class HttpError extends Error {
   static validation(details: ApiFieldError[]) {
     return new HttpError(400, ApiErrorCode.VALIDATION_ERROR, "Request validation failed", details);
   }
+
+  static unauthenticated(message = "Sign in to continue") {
+    return new HttpError(401, ApiErrorCode.UNAUTHENTICATED, message);
+  }
+
+  static forbidden(message = "You do not have permission to do that") {
+    return new HttpError(403, ApiErrorCode.FORBIDDEN, message);
+  }
+
+  static conflict(message: string, details?: ApiFieldError[]) {
+    return new HttpError(409, ApiErrorCode.CONFLICT, message, details);
+  }
 }
