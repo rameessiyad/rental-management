@@ -3,6 +3,7 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { GlobalSearch } from "@/components/layout/global-search";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { NotificationsMenu } from "@/components/layout/notifications-menu";
+import { UserMenu } from "@/components/layout/user-menu";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -39,6 +40,8 @@ export function Header({ collapsed, onToggleSidebar }: HeaderProps) {
         <GlobalSearch />
         <ThemeToggle />
         <NotificationsMenu />
+        <div aria-hidden className="bg-border mx-2 h-6 w-px" />
+        <UserMenu />
       </div>
     </header>
   );

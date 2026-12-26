@@ -1,7 +1,9 @@
 "use client";
 
 import { CalendarClock, Clock, TriangleAlert } from "lucide-react";
+import { useState } from "react";
 import { SectionCard } from "@/components/common/section-card";
+import { TablePagination } from "@/components/common/table-pagination";
 import { StatusBadge } from "@/components/common/status-badge";
 import {
   Table,
@@ -28,6 +30,8 @@ const filters: { value: ReturnStatus | "all"; label: string }[] = [
   { value: "today", label: statuses.today.label },
   { value: "upcoming", label: statuses.upcoming.label },
 ];
+
+const PAGE_SIZE = 4;
 
 function Rows({ returns }: { returns: Returns }) {
   return (
@@ -72,6 +76,23 @@ function Rows({ returns }: { returns: Returns }) {
   );
 }
 
+function PagedRows({ returns }: { returns: Returns }) {
+  const [page, setPage] = useState(1);
+  const start = (page - 1) * PAGE_SIZE;
+
+  return (
+    <div className="space-y-4">
+      <Rows returns={returns.slice(start, start + PAGE_SIZE)} />
+      <TablePagination
+        page={page}
+        pageSize={PAGE_SIZE}
+        total={returns.length}
+        onPageChange={setPage}
+      />
+    </div>
+  );
+}
+
 export function ReturnsTable({ returns }: { returns: Returns }) {
   const matching = (value: ReturnStatus | "all") =>
     value === "all" ? returns : returns.filter((item) => item.status === value);
@@ -101,7 +122,7 @@ export function ReturnsTable({ returns }: { returns: Returns }) {
         </div>
         {filters.map(({ value }) => (
           <TabsContent key={value} value={value}>
-            <Rows returns={matching(value)} />
+            <PagedRows returns={matching(value)} />
           </TabsContent>
         ))}
       </Tabs>

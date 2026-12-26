@@ -57,11 +57,11 @@
   --card-foreground: #111827;
   --popover: #fffefb;
   --popover-foreground: #111827;
-  --primary: #d6ff62;
-  --primary-hover: #c8f44a;
-  --primary-foreground: #111827;
-  --signal: #d6ff62;
-  --signal-foreground: #111827;
+  --primary: var(--brand);
+  --primary-hover: color-mix(in srgb, var(--brand) 90%, #000000);
+  --primary-foreground: var(--brand-foreground);
+  --signal: var(--brand);
+  --signal-foreground: var(--brand-foreground);
   --secondary: #eae8e0;
   --secondary-foreground: #111827;
   --muted: #efede6;
@@ -80,18 +80,18 @@
   --border: #e2dfd4;
   --input: #cbc8bb;
   --rule: #d3d0c3;
-  --ring: #111827;
-  --showcase: #d6ff62;
-  --showcase-foreground: #111827;
-  --showcase-muted: #3d4a2a;
-  --showcase-line: #111827;
+  --ring: var(--brand-on-light);
+  --showcase: var(--brand);
+  --showcase-foreground: var(--brand-foreground);
+  --showcase-muted: var(--brand-foreground);
+  --showcase-line: var(--brand-foreground);
   --chart-mark: #3a4458;
   --chart-grid: #e3e0d6;
   --fleet-rented: #111827;
-  --fleet-available: #b5dd45;
+  --fleet-available: color-mix(in srgb, var(--brand) 85%, #000000);
   --fleet-idle: #8b8f99;
-  --primary-active: #badf40;
-  --primary-border: #a9cc38;
+  --primary-active: color-mix(in srgb, var(--brand) 82%, #000000);
+  --primary-border: color-mix(in srgb, var(--brand) 80%, #000000);
   --destructive-foreground: #ffffff;
   --overlay: rgb(17 24 39 / 0.55);
   --secondary-hover: #e0ddd2;
@@ -100,6 +100,12 @@
   --sidebar-muted: #9ca5b5;
   --sidebar-line: #252e42;
   --sidebar-accent: #1e273a;
+  --brand: #d6ff62;
+  --brand-foreground: #111827;
+  --brand-on-light: #647a2b;
+  --brand-on-dark: #d6ff62;
+  --brand-on-sidebar: var(--brand-on-dark);
+  --indicator: var(--brand-on-light);
 }
 
 .dark {
@@ -112,11 +118,11 @@
   --card-foreground: #ecebe4;
   --popover: #1a202c;
   --popover-foreground: #ecebe4;
-  --primary: #d6ff62;
-  --primary-hover: #c8f44a;
-  --primary-foreground: #111827;
-  --signal: #d6ff62;
-  --signal-foreground: #111827;
+  --primary: var(--brand);
+  --primary-hover: color-mix(in srgb, var(--brand) 90%, #000000);
+  --primary-foreground: var(--brand-foreground);
+  --signal: var(--brand);
+  --signal-foreground: var(--brand-foreground);
   --secondary: #1e2532;
   --secondary-foreground: #ecebe4;
   --muted: #1a202c;
@@ -135,18 +141,18 @@
   --border: #262e3c;
   --input: #384153;
   --rule: #323b4d;
-  --ring: #d6ff62;
+  --ring: var(--brand-on-dark);
   --showcase: #141b29;
   --showcase-foreground: #f5f4ef;
   --showcase-muted: #a9b1bf;
-  --showcase-line: #d6ff62;
+  --showcase-line: var(--brand-on-dark);
   --chart-mark: #66728a;
   --chart-grid: #222a38;
-  --fleet-rented: #d6ff62;
+  --fleet-rented: var(--brand-on-dark);
   --fleet-available: #66728a;
   --fleet-idle: #8a93a6;
-  --primary-active: #badf40;
-  --primary-border: #d6ff62;
+  --primary-active: color-mix(in srgb, var(--brand) 82%, #000000);
+  --primary-border: var(--brand-on-dark);
   --destructive-foreground: #1a0806;
   --overlay: rgb(3 5 9 / 0.72);
   --secondary-hover: #283041;
@@ -155,6 +161,8 @@
   --sidebar-muted: #939cad;
   --sidebar-line: #222a39;
   --sidebar-accent: #1b2230;
+  --brand-on-sidebar: var(--brand-on-dark);
+  --indicator: var(--brand-on-dark);
 }
 
 @theme inline {
@@ -212,6 +220,9 @@
   --color-sidebar-line: var(--sidebar-line);
   --color-sidebar-accent: var(--sidebar-accent);
 
+  --color-indicator: var(--indicator);
+  --color-brand-on-sidebar: var(--brand-on-sidebar);
+
   --radius-sm: calc(var(--radius) - 3px);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 2px);
@@ -253,6 +264,27 @@
     background: var(--signal);
     color: var(--signal-foreground);
   }
+}
+
+/* Interface preferences, set on <html> by lib/appearance. */
+html[data-density="compact"] {
+  font-size: 93.75%;
+}
+
+html[data-corners="sharp"] {
+  --radius: 0.125rem;
+}
+
+html[data-corners="round"] {
+  --radius: 0.875rem;
+}
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 
 /* Type scale: one definition per text role, reused everywhere. */

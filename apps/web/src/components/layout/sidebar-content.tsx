@@ -4,18 +4,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { SidebarLink, type SidebarVariantProps } from "@/components/layout/sidebar-link";
-import { UserMenu } from "@/components/layout/user-menu";
 import { findNavItem, navigation, settingsItem } from "@/config/navigation";
 import { cn } from "@/lib/utils";
 
-/** Brand, grouped navigation and account. Shared by the fixed sidebar and the mobile drawer. */
+/** Brand and grouped navigation. Shared by the fixed sidebar and the mobile drawer. */
 export function SidebarContent({ collapsed, onNavigate }: SidebarVariantProps) {
   const activeHref = findNavItem(usePathname())?.href;
 
   return (
-    <div className="bg-sidebar text-sidebar-foreground flex h-full min-h-0 flex-col [--ring:var(--primary)]">
+    <div className="bg-sidebar text-sidebar-foreground flex h-full min-h-0 flex-col [--ring:var(--brand-on-sidebar)]">
       <div
-        className={cn("flex h-16 shrink-0 items-center px-4", collapsed && "justify-center px-0")}
+        className={cn(
+          "border-sidebar-line flex h-16 shrink-0 items-center border-b px-5",
+          collapsed && "justify-center px-0",
+        )}
       >
         <Link
           href="/dashboard"
@@ -29,7 +31,7 @@ export function SidebarContent({ collapsed, onNavigate }: SidebarVariantProps) {
 
       <nav
         aria-label="Main"
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pt-2 pb-3"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pt-5 pb-3"
       >
         <div className="space-y-6">
           {navigation.map((section) => (
@@ -64,10 +66,6 @@ export function SidebarContent({ collapsed, onNavigate }: SidebarVariantProps) {
           />
         </div>
       </nav>
-
-      <div className="border-sidebar-line shrink-0 border-t p-3">
-        <UserMenu collapsed={collapsed} onNavigate={onNavigate} />
-      </div>
     </div>
   );
 }

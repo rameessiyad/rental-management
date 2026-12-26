@@ -127,3 +127,9 @@ that the generated imports use `@/lib/utils` and no unwanted dependency was adde
 composite `(tenantId, id)` foreign keys, so the database rejects cross-tenant links. It does not
 filter queries: every query must still be scoped by the tenant of the authenticated user.
 `Permission` is a global catalogue. `UserRole.branchId` is null for a tenant-wide grant.
+
+**Appearance preferences.** Accent color, density, corner style, motion and sidebar state are
+managed in [`apps/web/src/lib/appearance/`](apps/web/src/lib/appearance/) and saved in
+localStorage; color mode is handled by next-themes. Accent tokens all derive from `--brand`, so
+components never name an accent color. To store preferences in user profiles later, replace the
+adapter in `store.ts`.

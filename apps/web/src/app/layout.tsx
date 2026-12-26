@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { appearanceInitScript } from "@/lib/appearance/init-script";
 import "./globals.css";
 
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--font-dm-sans" });
@@ -23,6 +24,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // next-themes sets the class on <html> before hydration, hence the suppression.
     <html lang="en" className={`${dmSans.variable} ${manrope.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: appearanceInitScript }} />
+      </head>
       <body>
         <ThemeProvider>
           <TooltipProvider delayDuration={200}>{children}</TooltipProvider>

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
-import { SIDEBAR_COOKIE } from "@/config/preferences";
+import { useAppearance } from "@/lib/appearance/use-appearance";
 import { cn } from "@/lib/utils";
 
 interface AppShellProps {
@@ -12,14 +12,9 @@ interface AppShellProps {
 }
 
 export function AppShell({ children, defaultCollapsed }: AppShellProps) {
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
-
-  function toggleSidebar() {
-    const next = !collapsed;
-    setCollapsed(next);
-    document.cookie = `${SIDEBAR_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
-  }
-
+  const { preferences, setPreferences } = useAppearance();
+  const collapsed = preferences?.sidebarCollapsed ?? defaultCollapsed;
+  const toggleSidebar = () => setPreferences({ sidebarCollapsed: !collapsed });
   return (
     <div className="min-h-dvh">
       <a

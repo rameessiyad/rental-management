@@ -92,3 +92,8 @@ export function findNavItem(pathname: string): NavItem | undefined {
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   );
 }
+
+/** Titles for pages nested under a navigation item. */
+export const childPageLabels: Record<string, string> = {
+  "/settings/appearance": "Appearance",
+};
