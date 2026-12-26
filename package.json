@@ -1,0 +1,37 @@
+{
+  "name": "rental",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0",
+    "pnpm": ">=12"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:web": "pnpm --filter @rental/web dev",
+    "dev:api": "pnpm --filter @rental/api dev",
+    "build": "pnpm -r run build",
+    "start": "pnpm --parallel --filter \"./apps/*\" start",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "pnpm -r run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm build",
+    "db:generate": "pnpm --filter @rental/api db:generate",
+    "db:validate": "pnpm --filter @rental/api db:validate",
+    "db:check": "pnpm --filter @rental/api db:check",
+    "db:migrate": "pnpm --filter @rental/api db:migrate",
+    "db:deploy": "pnpm --filter @rental/api db:deploy",
+    "db:studio": "pnpm --filter @rental/api db:studio"
+  },
+  "prettier": "@rental/config/prettier",
+  "devDependencies": {
+    "@rental/config": "workspace:*",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "typescript": "6.0.3"
+  }
+}

@@ -1,0 +1,91 @@
+import {
+  BarChart3,
+  Boxes,
+  Building2,
+  ClipboardList,
+  LayoutDashboard,
+  Settings,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+export interface NavItem {
+  label: string;
+  href: `/${string}`;
+  icon: LucideIcon;
+}
+
+export interface NavSection {
+  title: string;
+  items: NavItem[];
+}
+
+export interface ModulePlaceholder extends NavItem {
+  description: string;
+}
+
+/** Modules that do not exist yet. Each renders an empty state until it is built. */
+export const modulePlaceholders = {
+  equipment: {
+    label: "Equipment",
+    href: "/equipment",
+    icon: Boxes,
+    description: "Your catalogue of rentable assets, their condition and availability.",
+  },
+  rentals: {
+    label: "Rentals",
+    href: "/rentals",
+    icon: ClipboardList,
+    description: "Bookings, hand-overs and returns across every branch.",
+  },
+  customers: {
+    label: "Customers",
+    href: "/customers",
+    icon: Users,
+    description: "The companies and people who rent from you.",
+  },
+  reports: {
+    label: "Reports",
+    href: "/reports",
+    icon: BarChart3,
+    description: "Utilisation, revenue and operational reporting.",
+  },
+  branches: {
+    label: "Branches",
+    href: "/branches",
+    icon: Building2,
+    description: "Locations, their stock and the teams who run them.",
+  },
+  settings: {
+    label: "Settings",
+    href: "/settings",
+    icon: Settings,
+    description: "Company profile, roles, permissions and preferences.",
+  },
+} satisfies Record<string, ModulePlaceholder>;
+
+export type ModuleSlug = keyof typeof modulePlaceholders;
+
+const dashboard: NavItem = { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard };
+
+export const navigation: NavSection[] = [
+  {
+    title: "Operations",
+    items: [
+      dashboard,
+      modulePlaceholders.equipment,
+      modulePlaceholders.rentals,
+      modulePlaceholders.customers,
+    ],
+  },
+  {
+    title: "Manage",
+    items: [modulePlaceholders.reports, modulePlaceholders.branches, modulePlaceholders.settings],
+  },
+];
+
+export function findNavItem(pathname: string): NavItem | undefined {
+  return navigation
+    .flatMap((section) => section.items)
+    .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+}

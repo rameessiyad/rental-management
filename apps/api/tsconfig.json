@@ -1,0 +1,7 @@
+{
+  "extends": "@rental/config/typescript/base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src", "prisma.config.ts", "tsup.config.ts"]
+}
