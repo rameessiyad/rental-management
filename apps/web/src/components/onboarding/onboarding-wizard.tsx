@@ -73,7 +73,7 @@ export function OnboardingWizard({ mode }: { mode: "register" | "workspace" }) {
 
   if (step === "creating") {
     return (
-      <div role="status" className="text-center">
+      <div role="status" className="mx-auto w-full max-w-md text-center">
         <LoaderCircle aria-hidden className="text-muted-foreground mx-auto size-10 animate-spin" />
         <h1 className="type-title mt-6">Creating your workspace</h1>
         <p className="text-muted-foreground mt-2">
@@ -85,7 +85,7 @@ export function OnboardingWizard({ mode }: { mode: "register" | "workspace" }) {
 
   if (step === "done") {
     return (
-      <div role="status">
+      <div role="status" className="mx-auto w-full max-w-md">
         <span className="bg-primary text-primary-foreground mb-6 grid size-14 place-items-center rounded-xl">
           <Check aria-hidden className="size-8" />
         </span>
@@ -113,7 +113,8 @@ export function OnboardingWizard({ mode }: { mode: "register" | "workspace" }) {
   const index = order.indexOf(step);
 
   return (
-    <>
+    // Steps lay out by the form's own width; all their controls share one height.
+    <div className="@container [&_input:not([type=checkbox])]:h-11 [&_select]:h-11">
       <StepIndicator
         steps={order.map((item) => labels[item as keyof typeof labels])}
         current={index}
@@ -160,6 +161,6 @@ export function OnboardingWizard({ mode }: { mode: "register" | "workspace" }) {
           failure={failure}
         />
       )}
-    </>
+    </div>
   );
 }

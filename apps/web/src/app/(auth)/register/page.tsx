@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Create your workspace" };
 
 export default function RegisterPage() {
   return (
-    <AuthFrame>
+    <AuthFrame wide>
       <OnboardingWizard mode="register" />
     </AuthFrame>
   );

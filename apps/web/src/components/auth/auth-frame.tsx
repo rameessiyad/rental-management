@@ -2,22 +2,38 @@ import type { ReactNode } from "react";
 import { AuthShowcase } from "@/components/auth/auth-showcase";
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { cn } from "@/lib/utils";
 
-/** The split layout shared by every signed-out and onboarding screen. */
-export function AuthFrame({ children }: { children: ReactNode }) {
+/**
+ * The split layout shared by every signed-out and onboarding screen. `wide` gives
+ * multi-column forms the larger share and narrows the showcase.
+ */
+export function AuthFrame({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(30rem,0.8fr)_1fr]">
+    <div
+      className={cn(
+        "grid min-h-dvh",
+        wide
+          ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
+          : "lg:grid-cols-[minmax(30rem,0.8fr)_1fr]",
+      )}
+    >
       <div className="flex flex-col px-6 py-6 sm:px-10">
         <div className="flex items-center justify-between">
           <Logo />
           <ThemeToggle />
         </div>
-        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+        <main
+          className={cn(
+            "mx-auto flex w-full flex-1 flex-col justify-center py-10",
+            wide ? "max-w-2xl 2xl:max-w-3xl" : "max-w-md",
+          )}
+        >
           {children}
         </main>
         <p className="text-muted-foreground text-xs">Rental · Equipment rental management</p>
       </div>
-      <AuthShowcase />
+      <AuthShowcase compact={wide} />
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 const highlights = [
   {
     title: "Every asset in one place",
@@ -13,11 +15,24 @@ const highlights = [
   },
 ];
 
-export function AuthShowcase() {
+export function AuthShowcase({ compact }: { compact?: boolean }) {
   return (
     <section className="bg-showcase text-showcase-foreground hidden flex-col justify-between lg:flex">
-      <div className="flex flex-1 flex-col justify-center gap-14 p-12 xl:p-20">
-        <p className="type-display max-w-2xl text-balance">Know where every machine is.</p>
+      <div
+        className={cn(
+          "flex flex-1 flex-col justify-center gap-14",
+          compact ? "p-8 xl:p-12 2xl:p-20" : "p-12 xl:p-20",
+        )}
+      >
+        <p
+          className={cn(
+            "type-display max-w-2xl text-balance",
+            // Scaled to the narrower panel.
+            compact && "lg:text-[clamp(2.25rem,3.6vw,4.5rem)]",
+          )}
+        >
+          Know where every machine is.
+        </p>
 
         <ol className="border-showcase-line max-w-xl border-t-2">
           {highlights.map(({ title, description }, index) => (

@@ -11,6 +11,7 @@ import { PasswordChecklist } from "@/components/auth/password-checklist";
 import { PasswordInput } from "@/components/auth/password-input";
 import { SubmitButton } from "@/components/auth/submit-button";
 import { fieldA11yProps, FormField } from "@/components/common/form-field";
+import { FormSection, StepActions } from "@/components/onboarding/form-layout";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api-client";
 
@@ -48,53 +49,59 @@ export function PersonalStep({ defaultValues, emailError, onNext }: PersonalStep
   });
 
   return (
-    <form noValidate method="post" onSubmit={submit} className="space-y-5">
+    <form noValidate method="post" onSubmit={submit} className="space-y-7">
       {failure && <FormAlert tone="error">{failure}</FormAlert>}
-      <FormField id="fullName" label="Full name" error={errors.fullName?.message}>
-        <Input
-          autoComplete="name"
-          placeholder="Your name"
-          {...fieldA11yProps("fullName", errors.fullName?.message)}
-          {...register("fullName")}
-        />
-      </FormField>
-      <FormField id="email" label="Work email" error={errors.email?.message}>
-        <Input
-          type="email"
-          autoComplete="email"
-          placeholder="you@company.com"
-          {...fieldA11yProps("email", errors.email?.message)}
-          {...register("email")}
-        />
-      </FormField>
-      <FormField id="password" label="Password" error={errors.password?.message}>
-        <PasswordInput
-          autoComplete="new-password"
-          {...fieldA11yProps("password", errors.password?.message)}
-          {...register("password")}
-        />
-      </FormField>
-      <PasswordChecklist value={password} />
-      <FormField
-        id="confirmPassword"
-        label="Confirm password"
-        error={errors.confirmPassword?.message}
-      >
-        <PasswordInput
-          autoComplete="new-password"
-          {...fieldA11yProps("confirmPassword", errors.confirmPassword?.message)}
-          {...register("confirmPassword")}
-        />
-      </FormField>
-      <SubmitButton pending={isSubmitting} className="w-full">
-        Continue
-      </SubmitButton>
-      <p className="text-muted-foreground text-center text-sm">
-        Already have an account?{" "}
-        <Link href="/login" className={authLinkClass}>
-          Sign in
-        </Link>
-      </p>
+      <FormSection title="Your details">
+        <FormField id="fullName" label="Full name" error={errors.fullName?.message}>
+          <Input
+            autoComplete="name"
+            placeholder="Your name"
+            {...fieldA11yProps("fullName", errors.fullName?.message)}
+            {...register("fullName")}
+          />
+        </FormField>
+        <FormField id="email" label="Work email" error={errors.email?.message}>
+          <Input
+            type="email"
+            autoComplete="email"
+            placeholder="you@company.com"
+            {...fieldA11yProps("email", errors.email?.message)}
+            {...register("email")}
+          />
+        </FormField>
+      </FormSection>
+      <FormSection title="Password">
+        <FormField id="password" label="Password" error={errors.password?.message}>
+          <PasswordInput
+            autoComplete="new-password"
+            {...fieldA11yProps("password", errors.password?.message)}
+            {...register("password")}
+          />
+        </FormField>
+        <FormField
+          id="confirmPassword"
+          label="Confirm password"
+          error={errors.confirmPassword?.message}
+        >
+          <PasswordInput
+            autoComplete="new-password"
+            {...fieldA11yProps("confirmPassword", errors.confirmPassword?.message)}
+            {...register("confirmPassword")}
+          />
+        </FormField>
+        <div className="@lg:col-span-2">
+          <PasswordChecklist value={password} />
+        </div>
+      </FormSection>
+      <StepActions>
+        <p className="text-muted-foreground text-center text-sm">
+          Already have an account?{" "}
+          <Link href="/login" className={authLinkClass}>
+            Sign in
+          </Link>
+        </p>
+        <SubmitButton pending={isSubmitting}>Continue</SubmitButton>
+      </StepActions>
     </form>
   );
 }

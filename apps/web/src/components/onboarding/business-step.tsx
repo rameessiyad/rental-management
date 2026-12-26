@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { FormAlert } from "@/components/auth/form-alert";
+import { StepActions } from "@/components/onboarding/form-layout";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -82,10 +83,10 @@ export function BusinessStep({ selected, onChange, onBack, onSubmit, failure }: 
 
       <fieldset aria-describedby={missing ? "business-error" : undefined}>
         <legend className="sr-only">Business categories</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 @lg:grid-cols-2">
           {!types &&
             !loadError &&
-            Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-24" />)}
+            Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-22" />)}
           {types?.map((type) => {
             const Icon = icons[type.key] ?? Lightbulb;
             const checked = selected.includes(type.key);
@@ -93,16 +94,26 @@ export function BusinessStep({ selected, onChange, onBack, onSubmit, failure }: 
               <label
                 key={type.key}
                 className={cn(
-                  "bg-card has-focus-visible:outline-ring hover:bg-accent flex cursor-pointer flex-col gap-2 rounded-lg border p-3 shadow-xs transition-colors has-focus-visible:outline-2",
+                  "bg-card has-focus-visible:outline-ring hover:border-input flex cursor-pointer items-center gap-3 rounded-lg border p-4 shadow-xs transition-colors has-focus-visible:outline-2 @lg:last:odd:col-span-2",
                   checked && "border-primary-border bg-accent ring-primary-border ring-1",
                 )}
               >
-                <span className="flex items-center justify-between">
-                  <Icon aria-hidden className="size-5" />
-                  <Checkbox checked={checked} onCheckedChange={() => toggle(type.key)} />
+                <span
+                  aria-hidden
+                  className={cn(
+                    "grid size-10 shrink-0 place-items-center rounded-md transition-colors",
+                    checked ? "bg-primary text-primary-foreground" : "bg-secondary",
+                  )}
+                >
+                  <Icon className="size-5" />
                 </span>
-                <span className="text-sm leading-snug font-bold">{type.name}</span>
-                <span className="text-muted-foreground text-xs">{type.description}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm leading-snug font-bold">{type.name}</span>
+                  <span className="text-muted-foreground mt-0.5 block text-xs">
+                    {type.description}
+                  </span>
+                </span>
+                <Checkbox checked={checked} onCheckedChange={() => toggle(type.key)} />
               </label>
             );
           })}
@@ -115,14 +126,14 @@ export function BusinessStep({ selected, onChange, onBack, onSubmit, failure }: 
         </p>
       )}
 
-      <div className="flex gap-3">
+      <StepActions>
         <Button type="button" variant="outline" size="lg" onClick={onBack}>
           Back
         </Button>
-        <Button type="submit" size="lg" className="flex-1" disabled={!types}>
+        <Button type="submit" size="lg" disabled={!types}>
           Create workspace
         </Button>
-      </div>
+      </StepActions>
     </form>
   );
 }

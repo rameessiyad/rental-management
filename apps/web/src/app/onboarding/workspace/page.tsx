@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Set up your company" };
 export default function WorkspaceOnboardingPage() {
   return (
     <SessionProvider>
-      <AuthFrame>
+      <AuthFrame wide>
         <OnboardingWizard mode="workspace" />
         <SignOutLink />
       </AuthFrame>
