@@ -8,23 +8,23 @@ export const metadata: Metadata = { title: "Sign in" };
 
 export default function LoginPage() {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <AuthShowcase />
-
-      <main className="bg-card relative flex flex-col items-center justify-center px-6 py-16">
-        <div className="absolute top-4 right-4">
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(26rem,0.8fr)_1fr]">
+      <div className="flex flex-col px-6 py-6 sm:px-10">
+        <div className="flex items-center justify-between">
+          <Logo />
           <ThemeToggle />
         </div>
 
-        <div className="w-full max-w-sm">
-          <Logo className="mb-10 lg:hidden" />
-          <div className="mb-8 space-y-1">
-            <h1 className="type-title">Welcome back</h1>
-            <p className="text-muted-foreground text-sm">Sign in to your company workspace.</p>
-          </div>
+        <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
+          <p className="type-overline text-muted-foreground">Company workspace</p>
+          <h1 className="type-title mt-3 mb-8">Sign in</h1>
           <LoginForm />
-        </div>
-      </main>
+        </main>
+
+        <p className="text-muted-foreground text-xs">Rental · Early foundation preview</p>
+      </div>
+
+      <AuthShowcase />
     </div>
   );
 }

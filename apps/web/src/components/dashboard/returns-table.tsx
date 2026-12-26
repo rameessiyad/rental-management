@@ -1,3 +1,5 @@
+"use client";
+
 import { CalendarClock, Clock, TriangleAlert } from "lucide-react";
 import { SectionCard } from "@/components/common/section-card";
 import { StatusBadge } from "@/components/common/status-badge";
@@ -9,7 +11,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { upcomingReturns } from "@/lib/sample-data/dashboard";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { ReturnStatus, upcomingReturns } from "@/lib/sample-data/dashboard";
+
+type Returns = typeof upcomingReturns;
 
 const statuses = {
   overdue: { label: "Overdue", tone: "danger", icon: TriangleAlert },
@@ -17,45 +22,89 @@ const statuses = {
   upcoming: { label: "Upcoming", tone: "info", icon: CalendarClock },
 } as const;
 
-export function ReturnsTable({ returns }: { returns: typeof upcomingReturns }) {
+const filters: { value: ReturnStatus | "all"; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "overdue", label: statuses.overdue.label },
+  { value: "today", label: statuses.today.label },
+  { value: "upcoming", label: statuses.upcoming.label },
+];
+
+function Rows({ returns }: { returns: Returns }) {
   return (
-    <SectionCard title="Returns to follow up" description="Sample data, ordered by due date">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Equipment</TableHead>
-            <TableHead className="hidden md:table-cell">Customer</TableHead>
-            <TableHead className="hidden xl:table-cell">Branch</TableHead>
-            <TableHead className="hidden sm:table-cell">Due</TableHead>
-            <TableHead className="text-right">Status</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {returns.map((item) => {
-            const status = statuses[item.status];
-            return (
-              <TableRow key={item.id}>
-                <TableCell className="whitespace-normal">
-                  <span className="block font-medium">{item.equipment}</span>
-                  <span className="text-muted-foreground font-mono text-xs">{item.id}</span>
-                </TableCell>
-                <TableCell className="hidden md:table-cell">{item.customer}</TableCell>
-                <TableCell className="text-muted-foreground hidden xl:table-cell">
-                  {item.branch}
-                </TableCell>
-                <TableCell className="text-muted-foreground hidden sm:table-cell">
-                  {item.due}
-                </TableCell>
-                <TableCell className="text-right">
-                  <StatusBadge tone={status.tone} icon={status.icon}>
-                    {status.label}
-                  </StatusBadge>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Equipment</TableHead>
+          <TableHead className="hidden md:table-cell">Customer</TableHead>
+          <TableHead className="hidden 2xl:table-cell">Branch</TableHead>
+          <TableHead className="hidden sm:table-cell">Due</TableHead>
+          <TableHead className="text-right">Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {returns.map((item) => {
+          const status = statuses[item.status];
+          return (
+            <TableRow key={item.id}>
+              <TableCell className="whitespace-normal">
+                <span className="block font-bold">{item.equipment}</span>
+                <span className="text-muted-foreground text-xs tracking-wide tabular-nums">
+                  {item.id}
+                </span>
+              </TableCell>
+              <TableCell className="hidden md:table-cell">{item.customer}</TableCell>
+              <TableCell className="text-muted-foreground hidden 2xl:table-cell">
+                {item.branch}
+              </TableCell>
+              <TableCell className="text-muted-foreground hidden sm:table-cell">
+                {item.due}
+              </TableCell>
+              <TableCell className="text-right">
+                <StatusBadge tone={status.tone} icon={status.icon}>
+                  {status.label}
+                </StatusBadge>
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
+  );
+}
+
+export function ReturnsTable({ returns }: { returns: Returns }) {
+  const matching = (value: ReturnStatus | "all") =>
+    value === "all" ? returns : returns.filter((item) => item.status === value);
+
+  return (
+    <SectionCard
+      id="returns"
+      title="Return schedule"
+      description="Sample data, ordered by due date"
+    >
+      <Tabs defaultValue="all" className="gap-4">
+        <div className="overflow-x-auto border-b">
+          <TabsList
+            variant="line"
+            aria-label="Filter returns"
+            className="max-sm:w-full max-sm:gap-0"
+          >
+            {filters.map(({ value, label }) => (
+              <TabsTrigger key={value} value={value} className="px-1 sm:px-3">
+                {label}
+                <span className="bg-secondary text-foreground rounded-sm px-1.5 text-xs tabular-nums max-sm:hidden">
+                  {matching(value).length}
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        {filters.map(({ value }) => (
+          <TabsContent key={value} value={value}>
+            <Rows returns={matching(value)} />
+          </TabsContent>
+        ))}
+      </Tabs>
     </SectionCard>
   );
 }

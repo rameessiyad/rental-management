@@ -2,14 +2,12 @@
 
 import { Menu } from "lucide-react";
 import { useState } from "react";
-import { Logo } from "@/components/brand/logo";
-import { SidebarNav } from "@/components/layout/sidebar-nav";
+import { SidebarContent } from "@/components/layout/sidebar-content";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
-  SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
@@ -24,16 +22,13 @@ export function MobileNav() {
           <Menu />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="bg-sidebar w-72 gap-0">
-        <SheetHeader className="h-16 justify-center border-b px-5">
-          <SheetTitle asChild>
-            <div>
-              <Logo />
-            </div>
-          </SheetTitle>
-          <SheetDescription className="sr-only">Main navigation</SheetDescription>
-        </SheetHeader>
-        <SidebarNav onNavigate={() => setOpen(false)} />
+      <SheetContent
+        side="left"
+        className="bg-sidebar border-sidebar-line gap-0 p-0 data-[side=left]:w-64 [&>[data-slot=sheet-close]]:text-sidebar-foreground [&>[data-slot=sheet-close]:hover]:bg-sidebar-accent"
+      >
+        <SheetTitle className="sr-only">Navigation</SheetTitle>
+        <SheetDescription className="sr-only">Modules and account</SheetDescription>
+        <SidebarContent onNavigate={() => setOpen(false)} />
       </SheetContent>
     </Sheet>
   );

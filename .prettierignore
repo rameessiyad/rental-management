@@ -1,7 +1,7 @@
 node_modules
 .next
 dist
-pnpm-lock.yaml
+package-lock.json
 apps/api/src/generated
 apps/api/prisma/migrations
 apps/web/next-env.d.ts

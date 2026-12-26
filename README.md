@@ -7,12 +7,12 @@ business modules and no authentication yet; the dashboard shows static sample da
 
 | Area      | Technology                                                                      |
 | --------- | ------------------------------------------------------------------------------- |
-| Workspace | pnpm 12 workspaces, TypeScript 6 (strict), ESLint 10, Prettier 3                |
+| Workspace | npm workspaces, TypeScript 6 (strict), ESLint 10, Prettier 3                    |
 | Web       | Next.js 16, React 19, Tailwind CSS 4, shadcn/ui, Lucide, React Hook Form, Zod 4 |
 | API       | Node.js, Express 5, Zod 4, Pino, Helmet                                         |
 | Database  | PostgreSQL on Neon, Prisma 7 with the `pg` driver adapter                       |
 
-Exact versions are recorded in each `package.json` and in `pnpm-lock.yaml`.
+Exact versions are recorded in each `package.json` and in `package-lock.json`.
 
 Some packages are deliberately not on their newest major:
 
@@ -41,11 +41,11 @@ packages/
 
 ## Getting started
 
-Requirements: Node.js 22.12+ or 24+, and pnpm 12 (`npm install -g pnpm@12`).
+Requirements: Node.js 22.12+ or 24+, and npm 10+. Run all commands from the repository root.
 
 ```bash
-pnpm install          # also generates the Prisma client
-pnpm dev              # web on http://localhost:3000, API on http://localhost:4000
+npm install           # also generates the Prisma client
+npm run dev              # web on http://localhost:3000, API on http://localhost:4000
 ```
 
 Both apps run without a database. `GET /api/v1/health` then reports `"database": "not_configured"`.
@@ -54,7 +54,7 @@ Both apps run without a database. `GET /api/v1/health` then reports `"database":
 
 ```bash
 cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env.local
+cp apps/web/.env.example apps/web/.env
 ```
 
 | File                  | Variable              | Required                     | Purpose                                     |
@@ -65,7 +65,7 @@ cp apps/web/.env.example apps/web/.env.local
 | `apps/api/.env`       | `NODE_ENV`            | No (`development`)           | `development`, `test` or `production`       |
 | `apps/api/.env`       | `LOG_LEVEL`           | No (`info`)                  | Pino log level                              |
 | `apps/api/.env`       | `CORS_ORIGINS`        | No (`http://localhost:3000`) | Comma-separated allowed browser origins     |
-| `apps/web/.env.local` | `NEXT_PUBLIC_API_URL` | No (`http://localhost:4000`) | API base URL, inlined at build time         |
+| `apps/web/.env      ` | `NEXT_PUBLIC_API_URL` | No (`http://localhost:4000`) | API base URL, inlined at build time         |
 
 The API validates its variables at startup and exits with a readable message if one is invalid.
 `.env` files are git-ignored.
@@ -79,11 +79,11 @@ The API validates its variables at startup and exits with a readable message if 
 3. Verify and apply the initial migration:
 
 ```bash
-pnpm db:check         # confirms the runtime connection
-pnpm db:deploy        # applies prisma/migrations to the database
+npm run db:check         # confirms the runtime connection
+npm run db:deploy        # applies prisma/migrations to the database
 ```
 
-Use `pnpm db:migrate` afterwards, when you change the schema. It needs a throwaway "shadow"
+Use `npm run db:migrate` afterwards, when you change the schema. It needs a throwaway "shadow"
 database, which Prisma creates and drops on the server itself; use a Neon development branch.
 
 The initial migration ends with one hand-written partial index (`user_roles_tenant_wide_key`).
@@ -91,30 +91,36 @@ Review each new migration and remove any statement that drops it.
 
 ## Commands
 
-| Command                           | Does                                        |
-| --------------------------------- | ------------------------------------------- |
-| `pnpm dev`                        | Runs web and API with reload                |
-| `pnpm dev:web`, `pnpm dev:api`    | Runs one app                                |
-| `pnpm build`, then `pnpm start`   | Production build and run                    |
-| `pnpm typecheck`, `pnpm lint`     | Static checks across the workspace          |
-| `pnpm format`                     | Formats everything with Prettier            |
-| `pnpm check`                      | Format check, typecheck, lint and build     |
-| `pnpm db:generate`, `db:validate` | Prisma client generation, schema validation |
-| `pnpm db:studio`                  | Prisma Studio                               |
+| Command                                      | Does                                        |
+| -------------------------------------------- | ------------------------------------------- |
+| `npm run dev`                                | Runs web and API with reload                |
+| `npm run dev:web`, `npm run dev:api`         | Runs one app                                |
+| `npm run build`, then `npm run start`        | Production build and run                    |
+| `npm run typecheck`, `npm run lint`          | Static checks across the workspace          |
+| `npm run format`                             | Formats everything with Prettier            |
+| `npm run check`                              | Format check, typecheck, lint and build     |
+| `npm run db:generate`, `npm run db:validate` | Prisma client generation, schema validation |
+| `npm run db:studio`                          | Prisma Studio                               |
 
 ## Conventions
 
-**Theming.** All colours are CSS variables in
+**Design system.** Charcoal, electric lime and warm off-white, with Manrope headings and DM Sans
+body text. All colours, radii and shadows are CSS variables in
 [`apps/web/src/app/globals.css`](apps/web/src/app/globals.css), tuned separately for light and
-dark. Components use token utilities (`bg-card`, `text-muted-foreground`), never raw colours. Text
-roles use `type-title`, `type-section` and `type-overline`.
+dark. Components use token utilities (`bg-card`, `text-muted-foreground`), never raw colours.
+Lime is a fill with charcoal on it, never text on a light background. Use `panel` for raised
+surfaces, and `type-title`, `type-section` and `type-overline` for text roles.
+
+**Components.** Buttons have `primary`, `secondary`, `outline`, `ghost`, `destructive` and `link`
+variants; `icon` and `icon-sm` sizes make icon-only buttons, which need an `aria-label`. Toasts
+use `toast` from `sonner`.
 
 **Adding a module.** Each module already has a route folder under `apps/web/src/app/(app)/`;
 replace its placeholder page. Navigation lives in `apps/web/src/config/navigation.ts`. On the API,
 add `routes/v1/<name>.routes.ts` with a controller and service, then register it in
 `routes/v1/index.ts`. Use the `validate()` middleware with schemas from `@rental/shared`.
 
-**UI components.** Add more with `pnpm dlx shadcn@latest add <name>` from `apps/web`, then check
+**UI components.** Add more with `npx shadcn@latest add <name>` from `apps/web`, then check
 that the generated imports use `@/lib/utils` and no unwanted dependency was added.
 
 **Multi-tenancy.** Every tenant-owned table has `tenantId`, and relations between such tables use

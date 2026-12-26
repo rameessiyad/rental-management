@@ -75,7 +75,7 @@ export function LoginForm() {
             />
           )}
         />
-        <Label htmlFor="remember" className="text-muted-foreground font-normal">
+        <Label htmlFor="remember" className="text-muted-foreground font-medium">
           Keep me signed in
         </Label>
       </div>
@@ -85,10 +85,7 @@ export function LoginForm() {
       </Button>
 
       {showNotice && (
-        <div
-          role="status"
-          className="bg-primary-soft text-primary-soft-foreground flex gap-3 rounded-lg p-3 text-sm"
-        >
+        <div role="status" className="bg-secondary flex gap-3 rounded-md p-3 text-sm">
           <Info className="mt-0.5 size-4 shrink-0" />
           <p>
             Sign-in isn’t available yet; authentication arrives in the next phase. Your details were
@@ -101,7 +98,7 @@ export function LoginForm() {
         Just looking?{" "}
         <Link
           href="/dashboard"
-          className="text-primary-soft-foreground font-medium hover:underline"
+          className="text-foreground decoration-signal font-bold underline decoration-2 underline-offset-4"
         >
           Explore the dashboard preview
         </Link>

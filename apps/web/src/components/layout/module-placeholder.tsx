@@ -3,7 +3,6 @@ import { EmptyState } from "@/components/common/empty-state";
 import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { modulePlaceholders, type ModuleSlug } from "@/config/navigation";
 
 /** Stand-in page for a module that has not been built yet. */
@@ -13,7 +12,7 @@ export function ModulePlaceholder({ slug }: { slug: ModuleSlug }) {
   return (
     <PageContainer>
       <PageHeader title={label} description={description} />
-      <Card>
+      <div className="border-input rounded-xl border border-dashed">
         <EmptyState
           icon={icon}
           title={`${label} is coming soon`}
@@ -24,7 +23,7 @@ export function ModulePlaceholder({ slug }: { slug: ModuleSlug }) {
             </Button>
           }
         />
-      </Card>
+      </div>
     </PageContainer>
   );
 }

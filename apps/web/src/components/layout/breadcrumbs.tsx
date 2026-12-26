@@ -20,7 +20,7 @@ export function Breadcrumbs() {
         <BreadcrumbItem className="hidden sm:inline-flex">{APP_NAME}</BreadcrumbItem>
         <BreadcrumbSeparator className="hidden sm:block" />
         <BreadcrumbItem className="min-w-0">
-          <BreadcrumbPage className="truncate font-medium">
+          <BreadcrumbPage className="truncate font-semibold">
             {current?.label ?? "Overview"}
           </BreadcrumbPage>
         </BreadcrumbItem>

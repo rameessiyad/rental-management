@@ -80,12 +80,15 @@ export const navigation: NavSection[] = [
   },
   {
     title: "Manage",
-    items: [modulePlaceholders.reports, modulePlaceholders.branches, modulePlaceholders.settings],
+    items: [modulePlaceholders.reports, modulePlaceholders.branches],
   },
 ];
 
+/** Pinned to the foot of the sidebar, apart from the sections above. */
+export const settingsItem: NavItem = modulePlaceholders.settings;
+
 export function findNavItem(pathname: string): NavItem | undefined {
-  return navigation
-    .flatMap((section) => section.items)
-    .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  return [...navigation.flatMap((section) => section.items), settingsItem].find(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
+  );
 }
