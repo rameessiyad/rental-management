@@ -17,13 +17,13 @@ const options = [
   { value: "system", label: "System", icon: Monitor },
 ];
 
-export function ThemeToggle() {
+export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Change theme">
+        <Button variant="ghost" size="icon" className={className} aria-label="Change theme">
           {/* Both icons render; CSS picks one, so server and client markup match. */}
           <Sun className="dark:hidden" />
           <Moon className="hidden dark:block" />

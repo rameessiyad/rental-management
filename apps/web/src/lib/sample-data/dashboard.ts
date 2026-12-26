@@ -1,31 +1,16 @@
 // Static sample data for the visual demo only. No business rules live here; delete this
 // file when the dashboard is connected to real data.
-import { Boxes, CircleCheck, ClipboardList, Undo2 } from "lucide-react";
+export const fleet = {
+  total: 1248,
+  addedThisMonth: 32,
+  segments: [
+    { key: "rented", label: "Active Rentals", value: 386, note: "+8.4% vs. last month" },
+    { key: "available", label: "Available Equipment", value: 792, note: "63% of total fleet" },
+    { key: "idle", label: "In maintenance", value: 70, note: "Not rentable today" },
+  ],
+} as const;
 
-export const kpis = [
-  {
-    label: "Total Equipment",
-    value: "1,248",
-    icon: Boxes,
-    change: "+32",
-    note: "added this month",
-  },
-  {
-    label: "Active Rentals",
-    value: "386",
-    icon: ClipboardList,
-    change: "+8.4%",
-    note: "vs. last month",
-  },
-  {
-    label: "Available Equipment",
-    value: "792",
-    icon: CircleCheck,
-    change: "63%",
-    note: "of total fleet",
-  },
-  { label: "Pending Returns", value: "27", icon: Undo2, change: "2", note: "past due date" },
-];
+export const pendingReturns = { total: 27, overdue: 2 };
 
 export const monthlyRentals = [
   { month: "Jan", value: 214 },

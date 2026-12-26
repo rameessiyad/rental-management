@@ -1,9 +1,10 @@
 "use client";
 
-import { LogOut, Settings, UserRound } from "lucide-react";
+import { LogOut, Palette, Settings, UserRound } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
+import { logout, useSession } from "@/components/auth/session-provider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,23 +14,35 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-/** Placeholder identity until authentication is implemented. */
+function initialsOf(name: string) {
+  const words = name.trim().split(/\s+/);
+  const last = words.length > 1 ? words.at(-1)! : "";
+  return `${[...words[0]!][0] ?? ""}${[...last][0] ?? ""}`.toUpperCase();
+}
+
 export function UserMenu() {
+  const { user } = useSession();
+
+  async function signOut() {
+    if (!(await logout())) toast.error("Couldn’t sign out. Check your connection and try again.");
+  }
+
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="rounded-full" aria-label="Account menu">
-          <Avatar className="size-8">
-            <AvatarFallback className="bg-primary-soft text-primary-soft-foreground text-xs font-semibold">
-              DU
-            </AvatarFallback>
-          </Avatar>
-        </Button>
+      <DropdownMenuTrigger
+        aria-label="Account menu"
+        className="focus-visible:outline-ring cursor-pointer rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        <Avatar className="size-9">
+          <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
+            {initialsOf(user.fullName)}
+          </AvatarFallback>
+        </Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel>
-          <span className="text-foreground block text-sm font-medium">Demo User</span>
-          <span className="block font-normal">demo@example.com</span>
+          <span className="text-foreground block text-sm font-semibold">{user.fullName}</span>
+          <span className="block truncate font-normal">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled>
@@ -39,15 +52,19 @@ export function UserMenu() {
         <DropdownMenuItem asChild>
           <Link href="/settings">
             <Settings />
-            Settings
+            Account settings
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings/appearance">
+            <Palette />
+            Appearance
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/login">
-            <LogOut />
-            Back to sign in
-          </Link>
+        <DropdownMenuItem onSelect={() => void signOut()}>
+          <LogOut />
+          Log out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

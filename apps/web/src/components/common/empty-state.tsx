@@ -31,17 +31,17 @@ export function EmptyState({
     >
       <span
         className={cn(
-          "bg-primary-soft text-primary-soft-foreground grid place-items-center rounded-xl",
-          compact ? "mb-3 size-10" : "mb-5 size-14",
+          "bg-signal text-signal-foreground grid place-items-center rounded-xl",
+          compact ? "mb-3 size-10" : "mb-6 size-16",
         )}
       >
-        <Icon className={compact ? "size-5" : "size-7"} />
+        <Icon className={compact ? "size-5" : "size-8"} strokeWidth={1.75} />
       </span>
-      <p className={compact ? "text-sm font-medium" : "type-section"}>{title}</p>
-      <p className={cn("text-muted-foreground mt-1 max-w-sm", compact ? "text-xs" : "text-sm")}>
+      <p className={compact ? "text-sm font-bold" : "type-section text-xl"}>{title}</p>
+      <p className={cn("text-muted-foreground max-w-md", compact ? "mt-1 text-xs" : "mt-3")}>
         {description}
       </p>
-      {action && <div className="mt-6">{action}</div>}
+      {action && <div className="mt-7">{action}</div>}
     </div>
   );
 }

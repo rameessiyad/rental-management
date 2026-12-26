@@ -1,12 +1,4 @@
-import type { ReactNode } from "react";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface SectionCardProps {
@@ -15,27 +7,36 @@ interface SectionCardProps {
   action?: ReactNode;
   children: ReactNode;
   className?: string;
-  contentClassName?: string;
+  id?: string;
 }
 
+/** The standard panel: a heading over a heavy rule, then content. */
 export function SectionCard({
   title,
   description,
   action,
   children,
   className,
-  contentClassName,
+  id,
 }: SectionCardProps) {
+  const headingId = useId();
+
   return (
-    <Card className={cn("min-w-0", className)}>
-      <CardHeader>
-        <CardTitle>
-          <h2>{title}</h2>
-        </CardTitle>
-        {description && <CardDescription>{description}</CardDescription>}
-        {action && <CardAction>{action}</CardAction>}
-      </CardHeader>
-      <CardContent className={contentClassName}>{children}</CardContent>
-    </Card>
+    <section
+      id={id}
+      aria-labelledby={headingId}
+      className={cn("panel min-w-0 scroll-mt-20", className)}
+    >
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+        <div>
+          <h2 id={headingId} className="type-section">
+            {title}
+          </h2>
+          {description && <p className="text-muted-foreground text-sm">{description}</p>}
+        </div>
+        {action}
+      </header>
+      <div className="p-5">{children}</div>
+    </section>
   );
 }

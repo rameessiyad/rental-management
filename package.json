@@ -3,35 +3,44 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": "^22.12.0 || >=24.0.0",
-    "pnpm": ">=12"
+    "npm": ">=10"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
-    "dev:web": "pnpm --filter @rental/web dev",
-    "dev:api": "pnpm --filter @rental/api dev",
-    "build": "pnpm -r run build",
-    "start": "pnpm --parallel --filter \"./apps/*\" start",
-    "typecheck": "pnpm -r run typecheck",
-    "lint": "pnpm -r run lint",
+    "dev": "concurrently -k -n web,api -c blue,green \"npm run dev -w @rental/web\" \"npm run dev -w @rental/api\"",
+    "dev:web": "npm run dev -w @rental/web",
+    "dev:api": "npm run dev -w @rental/api",
+    "build": "npm run build --workspaces --if-present",
+    "start": "concurrently -k -n web,api -c blue,green \"npm run start -w @rental/web\" \"npm run start -w @rental/api\"",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm build",
-    "db:generate": "pnpm --filter @rental/api db:generate",
-    "db:validate": "pnpm --filter @rental/api db:validate",
-    "db:check": "pnpm --filter @rental/api db:check",
-    "db:migrate": "pnpm --filter @rental/api db:migrate",
-    "db:deploy": "pnpm --filter @rental/api db:deploy",
-    "db:studio": "pnpm --filter @rental/api db:studio"
+    "check": "npm run format:check && npm run typecheck && npm run lint && npm run build",
+    "db:generate": "npm run db:generate -w @rental/api",
+    "db:validate": "npm run db:validate -w @rental/api",
+    "db:check": "npm run db:check -w @rental/api",
+    "db:migrate": "npm run db:migrate -w @rental/api",
+    "db:deploy": "npm run db:deploy -w @rental/api",
+    "db:studio": "npm run db:studio -w @rental/api"
   },
   "prettier": "@rental/config/prettier",
   "devDependencies": {
-    "@rental/config": "workspace:*",
+    "@rental/config": "*",
+    "concurrently": "^10.1.0",
     "eslint": "10.17.0",
     "prettier": "3.10.3",
     "prettier-plugin-tailwindcss": "0.8.1",
     "typescript": "6.0.3"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.28.2": true
   }
 }

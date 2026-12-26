@@ -14,7 +14,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@rental/config": "workspace:*",
+    "@rental/config": "*",
     "eslint": "10.17.0",
     "typescript": "6.0.3"
   }

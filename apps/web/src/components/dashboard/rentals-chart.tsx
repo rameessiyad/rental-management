@@ -5,6 +5,13 @@ import { useState } from "react";
 import { SectionCard } from "@/components/common/section-card";
 import { Button } from "@/components/ui/button";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -20,6 +27,11 @@ interface Point {
 }
 
 const TICK_STEP = 100;
+
+const RANGES = [
+  { value: "12", label: "Last 12 months" },
+  { value: "6", label: "Last 6 months" },
+];
 
 function ColumnChart({ data }: { data: Point[] }) {
   const max = Math.ceil(Math.max(...data.map((point) => point.value)) / TICK_STEP) * TICK_STEP;
@@ -58,19 +70,25 @@ function ColumnChart({ data }: { data: Point[] }) {
                 className="group relative flex h-full flex-1 items-end justify-center outline-none"
               >
                 <div
-                  className="bg-chart-1 group-focus-visible:ring-ring relative w-[60%] max-w-7 rounded-t-[4px] transition-opacity group-hover:opacity-80 group-focus-visible:ring-2"
+                  className={cn(
+                    "group-focus-visible:ring-ring relative w-[72%] max-w-12 transition-opacity group-hover:opacity-75 group-focus-visible:ring-2",
+                    // The current month is the one emphasised column.
+                    index === data.length - 1
+                      ? "bg-signal border-signal-foreground dark:border-signal border-2 border-b-0"
+                      : "bg-chart-mark",
+                  )}
                   style={{ height: `${(point.value / max) * 100}%` }}
                 >
                   {/* Only the latest month is labelled directly. */}
                   {index === data.length - 1 && (
-                    <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs font-semibold group-hover:invisible group-focus-visible:invisible">
+                    <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-xs font-extrabold group-hover:invisible group-focus-visible:invisible">
                       {point.value}
                     </span>
                   )}
                   <span
                     role="presentation"
                     className={cn(
-                      "bg-popover text-popover-foreground pointer-events-none absolute -top-2 z-10 -translate-y-full rounded-lg border px-2.5 py-1.5 text-xs whitespace-nowrap opacity-0 shadow-md transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100",
+                      "bg-foreground text-background pointer-events-none absolute -top-2 z-10 -translate-y-full rounded-md px-2.5 py-1.5 text-xs whitespace-nowrap opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100",
                       index < 2
                         ? "left-0"
                         : index > data.length - 3
@@ -79,7 +97,7 @@ function ColumnChart({ data }: { data: Point[] }) {
                     )}
                   >
                     <strong className="font-semibold">{point.value}</strong>{" "}
-                    <span className="text-muted-foreground">rentals · {point.month}</span>
+                    <span className="opacity-75">rentals · {point.month}</span>
                   </span>
                 </div>
               </li>
@@ -127,21 +145,37 @@ function DataTable({ data }: { data: Point[] }) {
 
 export function RentalsChart({ data, className }: { data: Point[]; className?: string }) {
   const [asTable, setAsTable] = useState(false);
+  const [range, setRange] = useState("12");
+  const visible = data.slice(-Number(range));
   const Icon = asTable ? ChartColumn : Table2;
 
   return (
     <SectionCard
       title="Active rentals by month"
-      description="Sample data for the last 12 months"
+      description="Sample data"
       className={className}
       action={
-        <Button variant="outline" size="sm" onClick={() => setAsTable((value) => !value)}>
-          <Icon />
-          {asTable ? "Chart" : "Table"}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Select value={range} onValueChange={setRange}>
+            <SelectTrigger size="sm" aria-label="Chart range">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper" align="end">
+              {RANGES.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button variant="outline" size="sm" onClick={() => setAsTable((value) => !value)}>
+            <Icon />
+            {asTable ? "Chart" : "Table"}
+          </Button>
+        </div>
       }
     >
-      {asTable ? <DataTable data={data} /> : <ColumnChart data={data} />}
+      {asTable ? <DataTable data={visible} /> : <ColumnChart data={visible} />}
     </SectionCard>
   );
 }
