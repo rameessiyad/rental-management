@@ -120,9 +120,9 @@ export function StaffView() {
 
 function Team() {
   const { tenant, user } = useSession();
-  const members = useApi<MemberSummary[]>("/tenants/current/members");
-  const invitations = useApi<InvitationSummary[]>("/tenants/current/invitations");
-  const branches = useApi<BranchDetail[]>("/branches");
+  const members = useApi<MemberSummary[]>("/tenants/current/members", { cached: true });
+  const invitations = useApi<InvitationSummary[]>("/tenants/current/invitations", { cached: true });
+  const branches = useApi<BranchDetail[]>("/branches", { cached: true });
   const [filters, setFilters] = useState({ search: "", role: "", branch: "", status: "" });
   const [inviting, setInviting] = useState(false);
   const [viewing, setViewing] = useState<Person | null>(null);

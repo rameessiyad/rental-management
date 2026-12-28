@@ -23,7 +23,7 @@ import { lockEquipment, refused } from "./inventory-shared";
  * transaction committed, so the second of two competing confirmations counts the first.
  */
 export const locking = <T>(work: (tx: Transaction) => Promise<T>) =>
-  db().$transaction(work, { isolationLevel: "ReadCommitted", maxWait: 10_000, timeout: 20_000 });
+  db().$transaction(work, { isolationLevel: "ReadCommitted" });
 
 const include = {
   customer: true,
@@ -83,12 +83,14 @@ export async function lockBooking(tx: Transaction, tenantId: string, id: string)
 
 export async function getBooking(context: TenantContext, id: string): Promise<BookingDetail> {
   const tenantId = context.id;
-  const row = await findBooking(db(), tenantId, id);
-  const history = await db().bookingStatusHistory.findMany({
-    where: { tenantId, bookingId: id },
-    include: { changedBy: { select: { user: { select: { fullName: true } } } } },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-  });
+  const [row, history] = await Promise.all([
+    findBooking(db(), tenantId, id),
+    db().bookingStatusHistory.findMany({
+      where: { tenantId, bookingId: id },
+      include: { changedBy: { select: { user: { select: { fullName: true } } } } },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    }),
+  ]);
   const creator = await db().tenantMembership.findFirst({
     where: { id: row.createdById, tenantId },
     select: { user: { select: { fullName: true } } },
@@ -284,6 +286,9 @@ async function writeLines(
   const end = new Date(data.endAt);
   let total = new Prisma.Decimal(0);
 
+  const rows: Prisma.BookingItemCreateManyInput[] = [];
+  const picked = new Map<string, string[]>();
+
   await tx.bookingItem.deleteMany({ where: { tenantId, bookingId } });
   for (const [index, line] of data.items.entries()) {
     const item = equipment.find((candidate) => candidate.id === line.equipmentId);
@@ -310,29 +315,27 @@ async function writeLines(
         throw refused(`items.${index}.unitIds`, "Select units of this equipment at this branch");
       }
     }
-    const created = await tx.bookingItem.create({
-      data: {
-        tenantId,
-        bookingId,
-        equipmentId: item.id,
-        quantity: line.quantity,
-        rate,
-        ratePeriod,
-        amount,
-      },
+    rows.push({
+      tenantId,
+      bookingId,
+      equipmentId: item.id,
+      quantity: line.quantity,
+      rate,
+      ratePeriod,
+      amount,
     });
-    for (const unitId of unitIds) {
-      await tx.bookingAllocation.create({
-        data: {
-          tenantId,
-          bookingItemId: created.id,
-          equipmentId: item.id,
-          unitId,
-          chosen: true,
-        },
-      });
-    }
+    picked.set(item.id, unitIds);
   }
+  const created = await tx.bookingItem.createManyAndReturn({
+    data: rows,
+    select: { id: true, equipmentId: true },
+  });
+  const allocations = created.flatMap(({ id, equipmentId }) =>
+    picked
+      .get(equipmentId)!
+      .map((unitId) => ({ tenantId, bookingItemId: id, equipmentId, unitId, chosen: true })),
+  );
+  if (allocations.length) await tx.bookingAllocation.createMany({ data: allocations });
   await tx.booking.update({
     where: { tenantId_id: { tenantId, id: bookingId } },
     data: { totalAmount: total },

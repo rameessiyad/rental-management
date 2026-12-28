@@ -70,7 +70,19 @@ export async function getOrder(
   { id: tenantId }: TenantContext,
   id: string,
 ): Promise<DocumentDetail<OrderStatus>> {
-  const row = await find(db(), tenantId, id);
+  const [row, dispatches, returns] = await Promise.all([
+    find(db(), tenantId, id),
+    db().dispatch.findMany({
+      where: { tenantId, orderId: id },
+      select: { id: true, number: true },
+      orderBy: { number: "asc" },
+    }),
+    db().equipmentReturn.findMany({
+      where: { tenantId, orderId: id },
+      select: { id: true, number: true },
+      orderBy: { number: "asc" },
+    }),
+  ]);
   const names = await authors(
     tenantId,
     row.history.map((entry) => entry.changedById),
@@ -86,16 +98,8 @@ export async function getOrder(
       dispatched: item.dispatchedQuantity,
       returned: item.returnedQuantity,
     })),
-    dispatches: await db().dispatch.findMany({
-      where: { tenantId, orderId: id },
-      select: { id: true, number: true },
-      orderBy: { number: "asc" },
-    }),
-    returns: await db().equipmentReturn.findMany({
-      where: { tenantId, orderId: id },
-      select: { id: true, number: true },
-      orderBy: { number: "asc" },
-    }),
+    dispatches,
+    returns,
     charges: charges(row.charges),
     taxName: row.taxName,
     notes: row.notes,

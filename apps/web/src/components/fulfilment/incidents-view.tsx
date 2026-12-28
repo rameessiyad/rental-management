@@ -102,7 +102,7 @@ function Records({ kind, search }: { kind: "damage" | "missing"; search: string 
   const [page, setPage] = useState(1);
   const path = kind === "damage" ? "/equipment-damage" : "/missing-equipment";
   const query = new URLSearchParams({ page: String(page), search });
-  const { data, error, reload } = useApi<IncidentPage>(`${path}?${query}`);
+  const { data, error, reload } = useApi<IncidentPage>(`${path}?${query}`, { cached: true });
   const [editing, setEditing] = useState<Incident | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const has = (permission: Permission) => !!tenant?.permissions.includes(permission);

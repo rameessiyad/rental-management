@@ -49,8 +49,8 @@ const sorts: Record<string, [string, (a: EquipmentSummary, b: EquipmentSummary) 
 export function EquipmentList() {
   const { tenant } = useSession();
   const router = useRouter();
-  const equipment = useApi<EquipmentSummary[]>("/equipment");
-  const categories = useApi<CategorySummary[]>("/equipment-categories");
+  const equipment = useApi<EquipmentSummary[]>("/equipment", { cached: true });
+  const categories = useApi<CategorySummary[]>("/equipment-categories", { cached: true });
   const [filters, setFilters] = useState({
     search: "",
     category: "",

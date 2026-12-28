@@ -53,7 +53,7 @@ export function BookingList() {
   });
   const [page, setPage] = useState(1);
   const term = useDebounced(search.trim());
-  const branches = useApi<BranchDetail[]>("/branches");
+  const branches = useApi<BranchDetail[]>("/branches", { cached: true });
 
   const query = new URLSearchParams(
     Object.entries({
@@ -65,7 +65,7 @@ export function BookingList() {
       pageSize: String(PAGE_SIZE),
     }).filter(([, value]) => value),
   );
-  const { data, error, reload } = useApi<BookingPage>(`/bookings?${query}`);
+  const { data, error, reload } = useApi<BookingPage>(`/bookings?${query}`, { cached: true });
   const canManage = tenant?.permissions.includes(Permission.BOOKING_MANAGE);
   const filtered = Boolean(
     term || filters.status || filters.branchId || filters.from || filters.to,

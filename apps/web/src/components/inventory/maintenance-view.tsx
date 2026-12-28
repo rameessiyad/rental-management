@@ -34,10 +34,10 @@ interface DamagedUnit {
 
 export function MaintenanceView() {
   const { tenant } = useSession();
-  const records = useApi<MaintenanceDetail[]>("/maintenance");
-  const damaged = useApi<DamagedUnit[]>("/maintenance/damaged-units");
-  const equipment = useApi<EquipmentSummary[]>("/equipment");
-  const branches = useApi<BranchDetail[]>("/branches");
+  const records = useApi<MaintenanceDetail[]>("/maintenance", { cached: true });
+  const damaged = useApi<DamagedUnit[]>("/maintenance/damaged-units", { cached: true });
+  const equipment = useApi<EquipmentSummary[]>("/equipment", { cached: true });
+  const branches = useApi<BranchDetail[]>("/branches", { cached: true });
   const [status, setStatus] = useState("");
   const [creating, setCreating] = useState<MaintenanceTarget | null>(null);
 

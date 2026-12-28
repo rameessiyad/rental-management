@@ -4,6 +4,7 @@ import { authRoutes } from "./auth.routes";
 import { bookingRoutes } from "./booking.routes";
 import { branchRoutes } from "./branch.routes";
 import { customerRoutes } from "./customer.routes";
+import { dashboardRoutes } from "./dashboard.routes";
 import { documentRoutes } from "./document.routes";
 import { fulfilmentRoutes } from "./fulfilment.routes";
 import { healthRoutes } from "./health.routes";
@@ -25,6 +26,7 @@ export function v1Routes(): Router {
   router.use("/invitations", invitationRoutes());
   router.use(inventoryRoutes());
   router.use(bookingRoutes());
+  router.use(dashboardRoutes());
   router.use(documentRoutes());
   router.use(fulfilmentRoutes());
   router.use("/customers", customerRoutes());

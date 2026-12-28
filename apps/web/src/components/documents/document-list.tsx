@@ -52,12 +52,12 @@ export function DocumentList({ kind }: { kind: DocumentKind }) {
   });
   const [page, setPage] = useState(1);
   const term = useDebounced(search.trim());
-  const branches = useApi<BranchDetail[]>("/branches");
+  const branches = useApi<BranchDetail[]>("/branches", { cached: true });
 
   const query = new URLSearchParams(
     Object.entries({ ...filters, search: term, page: String(page) }).filter(([, value]) => value),
   );
-  const { data, error, reload } = useApi<DocumentPage>(`${meta.path}?${query}`);
+  const { data, error, reload } = useApi<DocumentPage>(`${meta.path}?${query}`, { cached: true });
   const filtered = Boolean(
     term || filters.status || filters.branchId || filters.from || filters.to,
   );

@@ -9,11 +9,15 @@ function createPrismaClient(connectionString: string) {
     connectionString,
     // Neon may need a few seconds to wake a suspended compute.
     connectionTimeoutMillis: 10_000,
+    // Opening a connection costs several round trips, so idle ones are kept for a while.
+    idleTimeoutMillis: 5 * 60_000,
+    keepAlive: true,
+    max: 20,
   });
   return new PrismaClient({
     adapter,
-    // Workspace creation is many round trips; the 5 s default is tight for a distant region.
-    transactionOptions: { maxWait: 10_000, timeout: 20_000 },
+    // A transaction is many round trips; the 5 s default is far too tight for a distant region.
+    transactionOptions: { maxWait: 10_000, timeout: 40_000 },
   });
 }
 

@@ -55,7 +55,49 @@ function renewSession(): Promise<Renewal> {
   return renewal;
 }
 
+/**
+ * The last answer to each GET that asked to be remembered, and the GETs now in the air.
+ * Any change sent to the API forgets both, so nothing from before it is shown again.
+ */
+export const remembered = new Map<string, unknown>();
+const inFlight = new Map<string, Promise<ApiResult<unknown>>>();
+let generation = 0;
+
+function forget() {
+  generation += 1;
+  remembered.clear();
+  inFlight.clear();
+}
+
+/** Components asking for the same thing at the same moment share one request. */
+export function get<T>(path: string, remember = false): Promise<ApiResult<T>> {
+  let request = inFlight.get(path) as Promise<ApiResult<T>> | undefined;
+  if (!request) {
+    request = call<T>("GET", path).finally(() => {
+      if (inFlight.get(path) === request) inFlight.delete(path);
+    });
+    inFlight.set(path, request);
+  }
+  if (!remember) return request;
+  const asked = generation;
+  return request.then((result) => {
+    // An answer that was on its way while something changed may already be out of date.
+    if (result.success && asked === generation) remembered.set(path, result.data);
+    return result;
+  });
+}
+
 export async function api<T>(method: Method, path: string, body?: unknown): Promise<ApiResult<T>> {
+  if (method === "GET") return call<T>(method, path, body);
+  forget();
+  try {
+    return await call<T>(method, path, body);
+  } finally {
+    forget();
+  }
+}
+
+async function call<T>(method: Method, path: string, body?: unknown): Promise<ApiResult<T>> {
   const first = await send<T>(method, path, body);
   // Sign-in style endpoints answer 401 for reasons a new token would not change.
   const renewable = !path.startsWith("/auth/") || path === "/auth/me";

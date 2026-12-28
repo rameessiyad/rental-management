@@ -77,9 +77,12 @@ async function handable(tx: Transaction, tenantId: string, order: Order) {
   );
 }
 
+const free = (
+  stock?: { quantity: number; maintenanceQuantity: number; rentedQuantity: number } | null,
+) => (stock ? stock.quantity - stock.maintenanceQuantity - stock.rentedQuantity : 0);
+
 async function onShelf(tx: Transaction, tenantId: string, branchId: string, equipmentId: string) {
-  const stock = await tx.branchStock.findFirst({ where: { tenantId, branchId, equipmentId } });
-  return stock ? stock.quantity - stock.maintenanceQuantity - stock.rentedQuantity : 0;
+  return free(await tx.branchStock.findFirst({ where: { tenantId, branchId, equipmentId } }));
 }
 
 export async function getFulfilment(
@@ -87,11 +90,20 @@ export async function getFulfilment(
   orderId: string,
 ): Promise<Fulfilment> {
   const order = await findOrder(db(), tenantId, orderId);
-  const units = await handable(db(), tenantId, order);
-  const out = await db().dispatchUnit.findMany({
-    where: { tenantId, returnItemId: null, item: { dispatch: { orderId } } },
-    orderBy: { assetNumber: "asc" },
-  });
+  const [units, out, shelf] = await Promise.all([
+    handable(db(), tenantId, order),
+    db().dispatchUnit.findMany({
+      where: { tenantId, returnItemId: null, item: { dispatch: { orderId } } },
+      orderBy: { assetNumber: "asc" },
+    }),
+    db().branchStock.findMany({
+      where: {
+        tenantId,
+        branchId: order.branchId,
+        equipmentId: { in: order.items.map((item) => item.equipmentId) },
+      },
+    }),
+  ]);
 
   const items = [];
   for (const item of order.items) {
@@ -109,7 +121,7 @@ export async function getFulfilment(
       toReturn: item.dispatchedQuantity - item.returnedQuantity,
       inStock: serialized
         ? entry.units.length
-        : await onShelf(db(), tenantId, order.branchId, item.equipmentId),
+        : free(shelf.find((row) => row.equipmentId === item.equipmentId)),
       availableUnits: serialized ? entry.units : [],
       outUnits: out.filter((row) => row.equipmentId === item.equipmentId).map(unit),
     });

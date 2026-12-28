@@ -48,7 +48,9 @@ function asTree(all: CategorySummary[], parentId: string | null = null, depth = 
 
 export function CategoriesView() {
   const { tenant } = useSession();
-  const { data, error, reload } = useApi<CategorySummary[]>("/equipment-categories");
+  const { data, error, reload } = useApi<CategorySummary[]>("/equipment-categories", {
+    cached: true,
+  });
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<CategorySummary | null | undefined>(undefined);
   const [viewing, setViewing] = useState<CategorySummary | null>(null);

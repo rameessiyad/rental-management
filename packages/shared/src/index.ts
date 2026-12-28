@@ -16,6 +16,7 @@ export * from "./schemas/tenant";
 export * from "./types/api";
 export * from "./types/auth";
 export * from "./types/booking";
+export * from "./types/dashboard";
 export * from "./types/document";
 export * from "./types/fulfilment";
 export * from "./types/customer";

@@ -1,15 +1,7 @@
 "use client";
 
-import {
-  Permission,
-  type BookingPage,
-  type DocumentPage,
-  type IncidentPage,
-  type InventoryOverview,
-  type MovementPage,
-  type OrderStatus,
-} from "@rental/shared";
-import { Boxes, CalendarCheck, ClipboardCheck, PackageOpen, Plus, Truck } from "lucide-react";
+import { Permission, type Dashboard } from "@rental/shared";
+import { Boxes, CalendarCheck, ClipboardCheck, PackageOpen, Plus } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
@@ -27,11 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/bookings";
 import { formatDate } from "@/lib/intl";
 import { useApi } from "@/lib/use-api";
-import { useCurrency } from "@/lib/use-currency";
 import { cn } from "@/lib/utils";
-
-const useOrders = (status: OrderStatus) =>
-  useApi<DocumentPage<OrderStatus>>(`/rental-orders?status=${status}&pageSize=100`);
 
 function money(amount: string, currency: string | null | undefined) {
   if (!currency) return amount;
@@ -44,36 +32,16 @@ function money(amount: string, currency: string | null | undefined) {
 
 export function DashboardView() {
   const { tenant } = useSession();
-  const currency = useCurrency();
-  // Fixed for the life of the page, so requests do not change on every render.
+  // Fixed for the life of the page, so the date does not move between renders.
   const [now] = useState(() => new Date().toISOString());
+  const { data, error } = useApi<Dashboard>("/dashboard", { cached: true });
+  const currency = data?.currency;
+  const summary = data?.stock;
 
-  const stock = useApi<InventoryOverview>("/inventory/overview?status=active");
-  const partlyOut = useOrders("PARTIALLY_DISPATCHED");
-  const out = useOrders("DISPATCHED");
-  const partlyBack = useOrders("PARTIALLY_RETURNED");
-  const confirmed = useOrders("CONFIRMED");
-  const ready = useOrders("READY_FOR_DISPATCH");
-  const upcoming = useApi<BookingPage>(
-    `/bookings?status=CONFIRMED&from=${encodeURIComponent(now)}&sort=start&pageSize=5`,
-  );
-  const pending = useApi<BookingPage>("/bookings?status=PENDING&pageSize=1");
-  const sent = useApi<DocumentPage>("/quotations?status=SENT&pageSize=1");
-  const uninspected = useApi<MovementPage<string>>("/returns?status=RECEIVED&pageSize=1");
-  const missing = useApi<IncidentPage>("/missing-equipment?pageSize=100");
-  const recent = useApi<DocumentPage<OrderStatus>>("/rental-orders?sort=newest&pageSize=5");
-  const dispatches = useApi<MovementPage<string>>("/dispatches?pageSize=5");
-  const returns = useApi<MovementPage<string>>("/returns?pageSize=5");
+  /** A part is loading (undefined), or shown, or not for this role (a dash of nothing). */
+  const unavailable = (part: unknown) =>
+    error ?? (data && part === null ? "Your role cannot see this." : null);
 
-  const onHire = [partlyOut, out, partlyBack];
-  const activeRentals = onHire.every((list) => list.data)
-    ? onHire.flatMap((list) => list.data!.items)
-    : undefined;
-  const overdue = activeRentals?.filter((order) => order.endAt < now).length;
-  const toDispatch =
-    confirmed.data && ready.data ? confirmed.data.total + ready.data.total : undefined;
-
-  const summary = stock.data?.summary;
   const idle = summary
     ? Math.max(0, summary.total - summary.available - summary.rented - summary.maintenance)
     : 0;
@@ -86,59 +54,61 @@ export function DashboardView() {
       ].filter((segment, index) => index < 3 || segment.value > 0)
     : [];
 
-  const categories = stock.data
+  const categories = summary?.categories
+    .toSorted((a, b) => b.rented / b.total - a.rented / a.total)
+    .slice(0, 6);
+
+  const attention = data
     ? [
-        ...stock.data.items
-          .reduce((map, item) => {
-            const entry = map.get(item.categoryName) ?? { total: 0, rented: 0 };
-            map.set(item.categoryName, {
-              total: entry.total + item.total,
-              rented: entry.rented + item.rented,
-            });
-            return map;
-          }, new Map<string, { total: number; rented: number }>())
-          .entries(),
-      ]
-        .map(([name, value]) => ({ name, ...value }))
-        .filter((category) => category.total > 0)
-        .sort((a, b) => b.rented / b.total - a.rented / a.total)
-        .slice(0, 6)
+        {
+          label: "Rentals past their return date",
+          value: data.orders?.overdue,
+          href: "/rental-orders",
+        },
+        {
+          label: "Returns awaiting inspection",
+          value: data.returns?.uninspected,
+          href: "/returns",
+        },
+        {
+          label: "Orders waiting for dispatch",
+          value: data.orders?.toDispatch,
+          href: "/rental-orders",
+        },
+        {
+          label: "Missing equipment unresolved",
+          value: data.returns?.openMissing,
+          href: "/damage",
+        },
+        { label: "Pending bookings", value: data.bookings?.pending, href: "/bookings" },
+        {
+          label: "Quotations awaiting a reply",
+          value: data.quotationsSent ?? undefined,
+          href: "/quotations",
+        },
+        { label: "Equipment low on stock", value: data.stock?.lowStock, href: "/stock" },
+      ].filter((entry) => !!entry.value)
     : undefined;
 
-  const openMissing = missing.data?.items.filter((row) => row.resolution === "OPEN").length;
-  const attention = [
-    { label: "Rentals past their return date", value: overdue, href: "/rental-orders" },
-    { label: "Returns awaiting inspection", value: uninspected.data?.total, href: "/returns" },
-    { label: "Orders waiting for dispatch", value: toDispatch, href: "/rental-orders" },
-    { label: "Missing equipment unresolved", value: openMissing, href: "/damage" },
-    { label: "Pending bookings", value: pending.data?.total, href: "/bookings" },
-    { label: "Quotations awaiting a reply", value: sent.data?.total, href: "/quotations" },
-    { label: "Equipment low on stock", value: summary?.lowStock, href: "/stock" },
-  ];
-  const attentionError = [uninspected, missing, pending, sent, stock].find(
-    (list) => list.error,
-  )?.error;
-  const attentionReady = attention.every((entry) => entry.value !== undefined);
-
   const activity =
-    dispatches.data && returns.data
+    data?.dispatches || data?.returns
       ? [
-          ...dispatches.data.items.map((row) => ({
+          ...(data.dispatches ?? []).map((row) => ({
             ...row,
             href: `/dispatches/${row.id}`,
-            icon: Truck,
             verb: "Dispatched",
           })),
-          ...returns.data.items.map((row) => ({
+          ...(data.returns?.recent ?? []).map((row) => ({
             ...row,
             href: `/returns/${row.id}`,
-            icon: PackageOpen,
             verb: "Returned",
           })),
         ]
           .sort((a, b) => b.date.localeCompare(a.date))
           .slice(0, 5)
-      : undefined;
+      : data
+        ? []
+        : undefined;
 
   return (
     <PageContainer>
@@ -163,28 +133,32 @@ export function DashboardView() {
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           label="Active rentals"
-          value={activeRentals?.length}
-          note={overdue ? `${overdue} past the return date` : "Orders with equipment out"}
+          value={data ? (data.orders?.active ?? 0) : undefined}
+          note={
+            data?.orders?.overdue
+              ? `${data.orders.overdue} past the return date`
+              : "Orders with equipment out"
+          }
           href="/rental-orders"
           icon={ClipboardCheck}
         />
         <StatCard
           label="Upcoming bookings"
-          value={upcoming.data?.total}
+          value={data ? (data.bookings?.upcomingTotal ?? 0) : undefined}
           note="Confirmed, current or ahead"
           href="/bookings"
           icon={CalendarCheck}
         />
         <StatCard
           label="Units available"
-          value={summary?.available}
+          value={data ? (summary?.available ?? 0) : undefined}
           note={summary ? `of ${summary.total} held in stock` : "Across all branches"}
           href="/stock"
           icon={Boxes}
         />
         <StatCard
           label="Awaiting inspection"
-          value={uninspected.data?.total}
+          value={data ? (data.returns?.uninspected ?? 0) : undefined}
           note="Returns received but not checked"
           href="/returns"
           icon={PackageOpen}
@@ -197,8 +171,8 @@ export function DashboardView() {
           description="Where every unit is right now"
           action={<ViewAll href="/stock" />}
         >
-          {stock.error ? (
-            <p className="text-muted-foreground text-sm">{stock.error}</p>
+          {unavailable(summary) ? (
+            <p className="text-muted-foreground text-sm">{unavailable(summary)}</p>
           ) : !summary ? (
             <Skeleton className="h-28" />
           ) : summary.total === 0 ? (
@@ -257,11 +231,7 @@ export function DashboardView() {
         </SectionCard>
 
         <SectionCard title="Needs attention" description="Open items across the company">
-          <WidgetList
-            rows={attentionReady ? attention.filter((entry) => entry.value! > 0) : undefined}
-            error={attentionError}
-            empty="Nothing is waiting on you."
-          >
+          <WidgetList rows={attention} error={error} empty="Nothing is waiting on you.">
             {(entry) => (
               <WidgetRow
                 key={entry.label}
@@ -277,7 +247,11 @@ export function DashboardView() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <SectionCard title="Current and upcoming bookings" action={<ViewAll href="/bookings" />}>
-          <WidgetList rows={upcoming.data?.items} error={upcoming.error} empty="No bookings ahead.">
+          <WidgetList
+            rows={data?.bookings?.upcoming}
+            error={unavailable(data?.bookings)}
+            empty="No bookings ahead."
+          >
             {(row) => (
               <WidgetRow
                 key={row.id}
@@ -291,7 +265,11 @@ export function DashboardView() {
         </SectionCard>
 
         <SectionCard title="Recent rental orders" action={<ViewAll href="/rental-orders" />}>
-          <WidgetList rows={recent.data?.items} error={recent.error} empty="No rental orders yet.">
+          <WidgetList
+            rows={data?.orders?.recent}
+            error={unavailable(data?.orders)}
+            empty="No rental orders yet."
+          >
             {(row) => (
               <WidgetRow
                 key={row.id}
@@ -304,14 +282,10 @@ export function DashboardView() {
           </WidgetList>
         </SectionCard>
 
-        <RentalsChart />
+        <RentalsChart months={data?.orders?.months} error={unavailable(data?.orders)} />
 
         <SectionCard title="Recent activity" description="Latest hand-overs and returns">
-          <WidgetList
-            rows={activity}
-            error={dispatches.error ?? returns.error}
-            empty="Nothing dispatched or returned yet."
-          >
+          <WidgetList rows={activity} error={error} empty="Nothing dispatched or returned yet.">
             {(row) => (
               <WidgetRow
                 key={row.id}

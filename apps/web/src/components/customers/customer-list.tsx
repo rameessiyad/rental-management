@@ -56,7 +56,7 @@ export function CustomerList() {
       pageSize: String(PAGE_SIZE),
     }).filter(([, value]) => value),
   );
-  const { data, error, reload } = useApi<CustomerPage>(`/customers?${query}`);
+  const { data, error, reload } = useApi<CustomerPage>(`/customers?${query}`, { cached: true });
   const canManage = tenant?.permissions.includes(Permission.CUSTOMER_MANAGE);
   const filtered = Boolean(term || filters.type || filters.status);
 

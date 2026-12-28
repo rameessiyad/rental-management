@@ -43,7 +43,7 @@ import { useApi } from "@/lib/use-api";
 
 export function BranchesView() {
   const { tenant } = useSession();
-  const { data: branches, error, reload } = useApi<BranchDetail[]>("/branches");
+  const { data: branches, error, reload } = useApi<BranchDetail[]>("/branches", { cached: true });
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   // `undefined` is closed; `null` is the form for a new branch.

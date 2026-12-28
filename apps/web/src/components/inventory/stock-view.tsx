@@ -49,10 +49,12 @@ export function StockView() {
   const query = new URLSearchParams(
     Object.entries(filters).filter(([, value]) => value),
   ).toString();
-  const overview = useApi<InventoryOverview>(`/inventory/overview${query ? `?${query}` : ""}`);
-  const equipment = useApi<EquipmentSummary[]>("/equipment");
-  const categories = useApi<CategorySummary[]>("/equipment-categories");
-  const branches = useApi<BranchDetail[]>("/branches");
+  const overview = useApi<InventoryOverview>(`/inventory/overview${query ? `?${query}` : ""}`, {
+    cached: true,
+  });
+  const equipment = useApi<EquipmentSummary[]>("/equipment", { cached: true });
+  const categories = useApi<CategorySummary[]>("/equipment-categories", { cached: true });
+  const branches = useApi<BranchDetail[]>("/branches", { cached: true });
 
   const data = overview.data;
   const canAdjust = tenant?.permissions.includes(Permission.INVENTORY_ADJUST);
