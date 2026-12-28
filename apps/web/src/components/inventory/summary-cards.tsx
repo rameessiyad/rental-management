@@ -6,7 +6,7 @@ export function SummaryCards({ items }: { items: [label: string, value: ReactNod
       {items.map(([label, value]) => (
         <div key={label} className="panel p-4">
           <dt className="type-overline text-muted-foreground">{label}</dt>
-          <dd className="type-figure mt-2">{value}</dd>
+          <dd className="type-figure mt-2 text-2xl">{value}</dd>
         </div>
       ))}
     </dl>

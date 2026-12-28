@@ -25,23 +25,28 @@ export function EmptyState({
     <div
       className={cn(
         "flex flex-col items-center justify-center text-center",
-        compact ? "px-4 py-6" : "px-6 py-20",
+        compact ? "px-4 py-6" : "px-6 py-14",
         className,
       )}
     >
       <span
         className={cn(
-          "bg-signal text-signal-foreground grid place-items-center rounded-xl",
-          compact ? "mb-3 size-10" : "mb-6 size-16",
+          "bg-muted text-foreground grid place-items-center rounded-xl border",
+          compact ? "mb-3 size-10" : "mb-4 size-12",
         )}
       >
-        <Icon className={compact ? "size-5" : "size-8"} strokeWidth={1.75} />
+        <Icon className={"size-5"} strokeWidth={1.75} />
       </span>
-      <p className={compact ? "text-sm font-bold" : "type-section text-xl"}>{title}</p>
-      <p className={cn("text-muted-foreground max-w-md", compact ? "mt-1 text-xs" : "mt-3")}>
+      <p className={compact ? "text-sm font-bold" : "type-section"}>{title}</p>
+      <p
+        className={cn(
+          "text-muted-foreground max-w-md",
+          compact ? "mt-1 text-xs" : "mt-1.5 text-sm",
+        )}
+      >
         {description}
       </p>
-      {action && <div className="mt-7">{action}</div>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }

@@ -18,12 +18,12 @@ interface StatusBadgeProps {
   children: ReactNode;
 }
 
-/** A square status tag. Status is always icon plus text, never colour alone. */
+/** A status tag. Status is always icon plus text, never colour alone. */
 export function StatusBadge({ tone, icon: Icon, children }: StatusBadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex h-7 items-center gap-1.5 rounded-md border border-current/15 px-2.5 text-xs font-bold whitespace-nowrap",
+        "inline-flex h-6 items-center gap-1.5 rounded-full border border-current/15 px-2.5 text-xs font-semibold whitespace-nowrap",
         tones[tone],
       )}
     >

@@ -52,9 +52,13 @@ export function QuotationEditor({ id, bookingId }: { id?: string; bookingId?: st
 
   const open = bookings.data?.items.filter((item) => bookingIsOpen(item.status)) ?? [];
   return (
-    <>
-      {open.length > 0 && (
-        <PageContainer className="pb-0 lg:pb-0">
+    <QuotationForm
+      key={id ?? bookingId ?? "new"}
+      settings={settings.data}
+      quotation={quotation.data ?? undefined}
+      booking={booking.data ?? undefined}
+      picker={
+        open.length > 0 && (
           <div className="panel flex flex-wrap items-center gap-3 p-4">
             <label htmlFor="from-booking" className="text-sm font-bold">
               Start from a booking
@@ -76,14 +80,8 @@ export function QuotationEditor({ id, bookingId }: { id?: string; bookingId?: st
               </NativeSelect>
             </div>
           </div>
-        </PageContainer>
-      )}
-      <QuotationForm
-        key={id ?? bookingId ?? "new"}
-        settings={settings.data}
-        quotation={quotation.data ?? undefined}
-        booking={booking.data ?? undefined}
-      />
-    </>
+        )
+      }
+    />
   );
 }

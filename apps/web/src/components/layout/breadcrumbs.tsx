@@ -1,10 +1,8 @@
 "use client";
 
-import { APP_NAME } from "@rental/shared";
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
-import { Fragment } from "react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,30 +11,39 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { childPageLabels, findNavItem } from "@/config/navigation";
+import { findNavItem, findNavSection } from "@/config/navigation";
+
+const actions: Record<string, string> = { new: "New", edit: "Edit", preview: "Preview" };
 
 export function Breadcrumbs() {
   const pathname = usePathname();
-  const section = findNavItem(pathname);
-  const child = childPageLabels[pathname];
-  const parents = child && section ? [section] : [];
-  const current = child ?? section?.label ?? "Overview";
+  const item = findNavItem(pathname);
+  const rest = item ? pathname.slice(item.href.length).split("/").filter(Boolean) : [];
+  const leaf = rest.length ? (actions[rest.at(-1)!] ?? "Details") : null;
+  const group = item && findNavSection(item.href)?.title;
+  const current = leaf ?? item?.label ?? "Overview";
 
   return (
     <Breadcrumb className="min-w-0">
       <BreadcrumbList className="flex-nowrap">
-        <BreadcrumbItem className="hidden sm:inline-flex">{APP_NAME}</BreadcrumbItem>
-        <BreadcrumbSeparator className="hidden sm:block" />
-        {parents.map((parent) => (
-          <Fragment key={parent.href}>
-            <BreadcrumbItem className="hidden sm:inline-flex">
+        {group && (
+          <>
+            <BreadcrumbItem className="hidden whitespace-nowrap xl:inline-flex">
+              {group}
+            </BreadcrumbItem>
+            <BreadcrumbSeparator className="hidden xl:block" />
+          </>
+        )}
+        {leaf && item && (
+          <>
+            <BreadcrumbItem className="hidden whitespace-nowrap sm:inline-flex">
               <BreadcrumbLink asChild>
-                <Link href={parent.href as Route}>{parent.label}</Link>
+                <Link href={item.href as Route}>{item.label}</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator className="hidden sm:block" />
-          </Fragment>
-        ))}
+          </>
+        )}
         <BreadcrumbItem className="min-w-0">
           <BreadcrumbPage className="truncate font-semibold">{current}</BreadcrumbPage>
         </BreadcrumbItem>

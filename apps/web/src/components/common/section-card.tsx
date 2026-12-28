@@ -10,7 +10,7 @@ interface SectionCardProps {
   id?: string;
 }
 
-/** The standard panel: a heading over a heavy rule, then content. */
+/** The standard panel: a heading over a rule, then content. */
 export function SectionCard({
   title,
   description,
@@ -27,7 +27,7 @@ export function SectionCard({
       aria-labelledby={headingId}
       className={cn("panel min-w-0 scroll-mt-20", className)}
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
         <div>
           <h2 id={headingId} className="type-section">
             {title}

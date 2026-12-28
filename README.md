@@ -1,8 +1,8 @@
 # Rental
 
 Multi-tenant equipment rental management SaaS. Authentication, company onboarding, tenant
-isolation and roles are in place. There are no rental business modules yet; the dashboard shows
-static sample data.
+isolation and roles are in place, with inventory, customers, bookings, quotations, rental orders,
+dispatch and returns. The dashboard shows the company's own figures.
 
 ## Stack
 
@@ -31,7 +31,7 @@ apps/
     src/app/           Routes: (auth)/login, (app)/dashboard and module pages
     src/components/    ui (shadcn), layout, common, brand, theme, auth, dashboard
     src/config/        Navigation and preferences
-    src/lib/           API client, public env, sample data
+    src/lib/           API client, public env, helpers
   api/                 Express backend
     src/               config, routes, controllers, services, middleware, lib, scripts
     prisma/            schema.prisma and migrations

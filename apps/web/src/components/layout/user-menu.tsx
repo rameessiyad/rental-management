@@ -1,6 +1,7 @@
 "use client";
 
-import { LogOut, Palette, Settings, UserRound } from "lucide-react";
+import { SYSTEM_ROLES } from "@rental/shared";
+import { Building, LogOut, Palette, Settings } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { logout, useSession } from "@/components/auth/session-provider";
@@ -21,7 +22,7 @@ function initialsOf(name: string) {
 }
 
 export function UserMenu() {
-  const { user } = useSession();
+  const { user, tenant } = useSession();
 
   async function signOut() {
     if (!(await logout())) toast.error("Couldn’t sign out. Check your connection and try again.");
@@ -39,20 +40,35 @@ export function UserMenu() {
           </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel>
           <span className="text-foreground block text-sm font-semibold">{user.fullName}</span>
           <span className="block truncate font-normal">{user.email}</span>
         </DropdownMenuLabel>
+        {tenant && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>
+              <span className="text-foreground block truncate text-sm font-semibold">
+                {tenant.name}
+              </span>
+              <span className="block font-normal">
+                {tenant.role ? SYSTEM_ROLES[tenant.role].name : "Member"}
+              </span>
+            </DropdownMenuLabel>
+          </>
+        )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled>
-          <UserRound />
-          Profile
+        <DropdownMenuItem asChild>
+          <Link href="/settings/company">
+            <Building />
+            Company profile
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/settings">
             <Settings />
-            Account settings
+            Settings
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

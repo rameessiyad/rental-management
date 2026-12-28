@@ -25,9 +25,9 @@ export function SidebarLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex h-10 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring",
+        "relative flex h-9 items-center gap-3 rounded-md px-3 text-[0.8125rem] font-medium transition-colors duration-150 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
         active
-          ? "bg-sidebar-accent text-sidebar-foreground [&>svg]:text-brand-on-sidebar"
+          ? "bg-sidebar-accent text-sidebar-foreground font-semibold [&>svg]:text-brand-on-sidebar"
           : "text-sidebar-muted hover:bg-sidebar-accent hover:text-sidebar-foreground",
         collapsed && "justify-center px-0",
       )}
@@ -38,7 +38,7 @@ export function SidebarLink({
           className="bg-brand-on-sidebar absolute inset-y-2 left-0 w-[3px] rounded-r-full"
         />
       )}
-      <Icon className="size-[1.125rem] shrink-0" />
+      <Icon className="size-[1.0625rem] shrink-0" />
       <span className={cn("truncate", collapsed && "sr-only")}>{item.label}</span>
     </Link>
   );

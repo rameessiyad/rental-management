@@ -17,8 +17,12 @@ export function LoadState({ error, onRetry }: { error: string | null; onRetry: (
   return (
     <div role="status" className="space-y-3">
       <span className="sr-only">Loading</span>
-      <Skeleton className="h-10" />
-      <Skeleton className="h-64" />
+      <div className="panel space-y-3 p-4">
+        <Skeleton className="h-9 max-w-sm" />
+        {Array.from({ length: 6 }, (_, index) => (
+          <Skeleton key={index} className="h-11" />
+        ))}
+      </div>
     </div>
   );
 }

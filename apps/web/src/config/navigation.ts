@@ -61,40 +61,6 @@ export const modulePlaceholders = {
 
 export type ModuleSlug = keyof typeof modulePlaceholders;
 
-const inventory: NavItem[] = [
-  { label: "Equipment", href: "/equipment", icon: Boxes },
-  { label: "Categories", href: "/categories", icon: Tags },
-  { label: "Stock Overview", href: "/stock", icon: Layers },
-  { label: "Maintenance", href: "/maintenance", icon: Wrench },
-];
-
-const dashboard: NavItem = { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard };
-
-export const navigation: NavSection[] = [
-  {
-    title: "Operations",
-    items: [
-      dashboard,
-      { label: "Bookings", href: "/bookings", icon: CalendarCheck },
-      { label: "Availability", href: "/calendar", icon: CalendarDays },
-      { label: "Quotations", href: "/quotations", icon: FileText },
-      { label: "Rental Orders", href: "/rental-orders", icon: ClipboardCheck },
-      { label: "Dispatch", href: "/dispatches", icon: Truck },
-      { label: "Returns", href: "/returns", icon: PackageOpen },
-      { label: "Damage & Missing", href: "/damage", icon: TriangleAlert },
-    ],
-  },
-  { title: "Contacts", items: [{ label: "Customers", href: "/customers", icon: Users }] },
-  { title: "Inventory", items: inventory },
-  {
-    title: "Manage",
-    items: [modulePlaceholders.reports],
-  },
-];
-
-/** Pinned to the foot of the sidebar, apart from the sections above. */
-export const settingsItem: NavItem = modulePlaceholders.settings;
-
 /** Pages listed under Settings. */
 export const settingsChildren: (NavItem & { description: string })[] = [
   {
@@ -129,13 +95,45 @@ export const settingsChildren: (NavItem & { description: string })[] = [
   },
 ];
 
+/** Only modules that exist are listed; placeholder routes stay reachable by address. */
+export const navigation: NavSection[] = [
+  { title: "Overview", items: [{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }] },
+  {
+    title: "Inventory",
+    items: [
+      { label: "Equipment", href: "/equipment", icon: Boxes },
+      { label: "Categories", href: "/categories", icon: Tags },
+      { label: "Stock Overview", href: "/stock", icon: Layers },
+      { label: "Maintenance", href: "/maintenance", icon: Wrench },
+    ],
+  },
+  {
+    title: "Rental Operations",
+    items: [
+      { label: "Bookings", href: "/bookings", icon: CalendarCheck },
+      { label: "Availability", href: "/calendar", icon: CalendarDays },
+      { label: "Quotations", href: "/quotations", icon: FileText },
+      { label: "Rental Orders", href: "/rental-orders", icon: ClipboardCheck },
+      { label: "Dispatch", href: "/dispatches", icon: Truck },
+      { label: "Returns", href: "/returns", icon: PackageOpen },
+      { label: "Damage & Missing", href: "/damage", icon: TriangleAlert },
+    ],
+  },
+  { title: "Contacts", items: [{ label: "Customers", href: "/customers", icon: Users }] },
+  { title: "Administration", items: [...settingsChildren, modulePlaceholders.settings] },
+];
+
+/** The most specific item wins, so /settings/branches is not read as /settings. */
 export function findNavItem(pathname: string): NavItem | undefined {
-  return [...navigation.flatMap((section) => section.items), settingsItem].find(
-    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
-  );
+  return [
+    ...navigation.flatMap((section) => section.items),
+    modulePlaceholders.rentals,
+    modulePlaceholders.reports,
+  ]
+    .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
 }
 
-/** Titles for pages nested under a navigation item. */
-export const childPageLabels: Record<string, string> = {
-  ...Object.fromEntries(settingsChildren.map((item) => [item.href, item.label])),
-};
+export function findNavSection(href: string): NavSection | undefined {
+  return navigation.find((section) => section.items.some((item) => item.href === href));
+}

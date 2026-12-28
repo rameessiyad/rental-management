@@ -161,7 +161,7 @@ export function CustomerList() {
                   <TableHead>Code</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead>Phone</TableHead>
-                  <TableHead>Email</TableHead>
+                  <TableHead className="hidden 2xl:table-cell">Email</TableHead>
                   <TableHead>City</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>
@@ -188,7 +188,7 @@ export function CustomerList() {
                     <TableCell>{customer.code}</TableCell>
                     <TableCell>{customerTypeLabels[customer.type]}</TableCell>
                     <TableCell>{customer.phone ?? "—"}</TableCell>
-                    <TableCell>{customer.email ?? "—"}</TableCell>
+                    <TableCell className="hidden 2xl:table-cell">{customer.email ?? "—"}</TableCell>
                     <TableCell>{customer.city ?? "—"}</TableCell>
                     <TableCell>
                       <ActiveBadge active={customer.isActive} />

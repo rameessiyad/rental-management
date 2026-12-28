@@ -36,7 +36,7 @@ export function Header({ collapsed, onToggleSidebar }: HeaderProps) {
         <TooltipContent>{toggleLabel}</TooltipContent>
       </Tooltip>
       <Breadcrumbs />
-      <div className="ml-auto flex flex-1 items-center justify-end gap-1">
+      <div className="ml-auto flex flex-1 items-center justify-end gap-1 sm:gap-1.5">
         <GlobalSearch />
         <ThemeToggle />
         <NotificationsMenu />

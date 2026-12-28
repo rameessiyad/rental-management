@@ -136,7 +136,7 @@ export function EquipmentList() {
           />
         </div>
       ) : (
-        <div className="panel min-w-0 space-y-4 pb-4">
+        <div className="panel min-w-0 pb-4">
           <div className="grid gap-3 border-b p-4 sm:grid-cols-2 xl:grid-cols-[1fr_repeat(4,11rem)]">
             <div className="relative sm:col-span-2 xl:col-span-1">
               <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
@@ -248,7 +248,7 @@ export function EquipmentList() {
               ))}
             </TableBody>
           </Table>
-          <div className="px-4">
+          <div className="px-4 pt-4">
             <TablePagination
               page={current}
               pageSize={PAGE_SIZE}

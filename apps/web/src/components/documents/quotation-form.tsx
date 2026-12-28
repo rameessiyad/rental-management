@@ -16,7 +16,7 @@ import { Plus, Search, Trash2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
 import { useSession } from "@/components/auth/session-provider";
@@ -51,6 +51,8 @@ interface Props {
   quotation?: DocumentDetail;
   /** The booking a new quotation is made from. */
   booking?: BookingDetail;
+  /** Shown under the page title. */
+  picker?: ReactNode;
 }
 
 function initialLines({ quotation, booking }: Props): Line[] {
@@ -207,6 +209,7 @@ export function QuotationForm(props: Props) {
           booking ? `From booking ${booking.number}` : "A quotation does not reserve any stock."
         }
       />
+      {props.picker}
       {failure && <FormAlert tone="error">{failure}</FormAlert>}
 
       <SectionCard
