@@ -4,6 +4,7 @@ import { authRoutes } from "./auth.routes";
 import { bookingRoutes } from "./booking.routes";
 import { branchRoutes } from "./branch.routes";
 import { customerRoutes } from "./customer.routes";
+import { documentRoutes } from "./document.routes";
 import { healthRoutes } from "./health.routes";
 import { inventoryRoutes } from "./inventory.routes";
 import { invitationRoutes } from "./invitation.routes";
@@ -23,6 +24,7 @@ export function v1Routes(): Router {
   router.use("/invitations", invitationRoutes());
   router.use(inventoryRoutes());
   router.use(bookingRoutes());
+  router.use(documentRoutes());
   router.use("/customers", customerRoutes());
   // Public: the registration form needs it before an account exists.
   router.get("/business-types", businessTypes);

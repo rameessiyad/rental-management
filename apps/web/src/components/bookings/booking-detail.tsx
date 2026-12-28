@@ -1,9 +1,19 @@
 "use client";
 
-import { Permission, type BookingDetail } from "@rental/shared";
-import { Ban, CircleCheck, CircleCheckBig, Clock, Pencil, TriangleAlert } from "lucide-react";
+import { Permission, type BookingDetail, type DocumentDetail } from "@rental/shared";
+import {
+  Ban,
+  CircleCheck,
+  CircleCheckBig,
+  ClipboardCheck,
+  Clock,
+  FileText,
+  Pencil,
+  TriangleAlert,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/form-alert";
@@ -42,6 +52,7 @@ const done: Record<Action, string> = {
 export function BookingProfile({ id }: { id: string }) {
   const { tenant } = useSession();
   const currency = useCurrency();
+  const router = useRouter();
   const { data: booking, error, reload } = useApi<BookingDetail>(`/bookings/${id}`);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -66,9 +77,24 @@ export function BookingProfile({ id }: { id: string }) {
     setPending(false);
   }
 
+  async function order() {
+    setFailure(null);
+    const result = await api<DocumentDetail>("POST", "/rental-orders", { bookingId: id });
+    if (result.success) {
+      toast.success(`${result.data.number} created`);
+      router.push(`/rental-orders/${result.data.id}` as Route);
+    } else {
+      setFailure(result.error.message);
+    }
+  }
+
   const { status } = booking;
   const open = status === "DRAFT" || status === "PENDING" || status === "CONFIRMED";
-  const canManage = tenant?.permissions.includes(Permission.BOOKING_MANAGE);
+  // Once ordered, changes go through the rental order.
+  const canManage = tenant?.permissions.includes(Permission.BOOKING_MANAGE) && !booking.order;
+  const canQuote =
+    open && !booking.order && tenant?.permissions.includes(Permission.QUOTATION_MANAGE);
+  const canOrder = open && !booking.order && tenant?.permissions.includes(Permission.ORDER_MANAGE);
   const started = new Date(booking.startAt) <= new Date();
 
   return (
@@ -77,65 +103,103 @@ export function BookingProfile({ id }: { id: string }) {
         title={booking.number}
         description={`${booking.customerName} · ${booking.branchName}`}
         actions={
-          canManage &&
-          open && (
-            <>
+          <>
+            {canQuote && (
               <Button variant="outline" asChild>
-                <Link href={`/bookings/${id}/edit` as Route}>
-                  <Pencil />
-                  Edit
+                <Link href={`/quotations/new?bookingId=${id}` as Route}>
+                  <FileText />
+                  Create quotation
                 </Link>
               </Button>
-              {status !== "CONFIRMED" && (
-                <>
-                  <Button variant="outline" disabled={pending} onClick={() => void run("hold")}>
-                    <Clock />
-                    {status === "PENDING" ? "Renew hold" : "Mark pending"}
-                  </Button>
-                  <Button disabled={pending} onClick={() => void run("confirm")}>
-                    <CircleCheck />
-                    Confirm
-                  </Button>
-                </>
-              )}
-              {status === "CONFIRMED" && (
-                <Button
-                  disabled={pending || !started}
-                  title={started ? undefined : "The rental has not started yet"}
-                  onClick={() =>
-                    setConfirmation({
-                      title: `Complete ${booking.number}?`,
-                      description: "Its equipment is released. This cannot be undone.",
-                      action: "Complete",
-                      run: () => run("complete"),
-                    })
-                  }
-                >
-                  <CircleCheckBig />
-                  Complete
-                </Button>
-              )}
+            )}
+            {canOrder && (
               <Button
-                variant="ghost"
-                disabled={pending}
+                variant="outline"
                 onClick={() =>
                   setConfirmation({
-                    title: `Cancel ${booking.number}?`,
+                    title: `Create a rental order from ${booking.number}?`,
                     description:
-                      "Its equipment is released immediately. A cancelled booking cannot be reopened.",
-                    action: "Cancel booking",
-                    run: () => run("cancel"),
+                      "The booking is confirmed if it is not already, and is then managed through the order. To add a deposit, discounts or charges, create a quotation instead.",
+                    action: "Create order",
+                    run: order,
                   })
                 }
               >
-                <Ban />
-                Cancel booking
+                <ClipboardCheck />
+                Create rental order
               </Button>
-            </>
-          )
+            )}
+            {canManage && open && (
+              <>
+                <Button variant="outline" asChild>
+                  <Link href={`/bookings/${id}/edit` as Route}>
+                    <Pencil />
+                    Edit
+                  </Link>
+                </Button>
+                {status !== "CONFIRMED" && (
+                  <>
+                    <Button variant="outline" disabled={pending} onClick={() => void run("hold")}>
+                      <Clock />
+                      {status === "PENDING" ? "Renew hold" : "Mark pending"}
+                    </Button>
+                    <Button disabled={pending} onClick={() => void run("confirm")}>
+                      <CircleCheck />
+                      Confirm
+                    </Button>
+                  </>
+                )}
+                {status === "CONFIRMED" && (
+                  <Button
+                    disabled={pending || !started}
+                    title={started ? undefined : "The rental has not started yet"}
+                    onClick={() =>
+                      setConfirmation({
+                        title: `Complete ${booking.number}?`,
+                        description: "Its equipment is released. This cannot be undone.",
+                        action: "Complete",
+                        run: () => run("complete"),
+                      })
+                    }
+                  >
+                    <CircleCheckBig />
+                    Complete
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  disabled={pending}
+                  onClick={() =>
+                    setConfirmation({
+                      title: `Cancel ${booking.number}?`,
+                      description:
+                        "Its equipment is released immediately. A cancelled booking cannot be reopened.",
+                      action: "Cancel booking",
+                      run: () => run("cancel"),
+                    })
+                  }
+                >
+                  <Ban />
+                  Cancel booking
+                </Button>
+              </>
+            )}
+          </>
         }
       />
       <BookingStatusBadge booking={booking} />
+      {booking.order && (
+        <FormAlert tone="success">
+          Ordered as{" "}
+          <Link
+            className="font-bold underline"
+            href={`/rental-orders/${booking.order.id}` as Route}
+          >
+            {booking.order.number}
+          </Link>
+          . Changes are made through the order.
+        </FormAlert>
+      )}
       {failure && <FormAlert tone="error">{failure}</FormAlert>}
 
       <div className="grid items-start gap-6 xl:grid-cols-2">

@@ -69,6 +69,14 @@ phone or tax numbers raise a warning and are still allowed.
 - Open maintenance has no end date, so it counts against every period.
 - Later dispatch work should use `booking_allocations`, and must not also count booked stock as rented, or it is subtracted twice.
 
+## Quotations and rental orders
+
+- Set the tax rate, logo and default terms under Settings → Documents. Tax is 0 until you do.
+- Pricing lives in `packages/shared/src/pricing.ts`, used by both the API and the form. Tax applies after discounts and charges; the security deposit is refundable, untaxed and outside the rental total.
+- A quotation holds no stock. A rental order always rests on one confirmed booking, which holds the stock, so nothing is reserved twice. Converting creates or updates that booking after rechecking availability.
+- Once ordered, a booking is changed only through its order.
+- Quotations past their validity date are marked expired when next viewed.
+
 ## Getting started
 
 Requirements: Node.js 22.12+ or 24+, and npm 10+. Run all commands from the repository root.

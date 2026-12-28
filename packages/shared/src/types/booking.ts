@@ -48,6 +48,8 @@ export interface BookingDetail extends BookingSummary {
   notes: string | null;
   internalRemarks: string | null;
   createdBy: string;
+  /** Set once a rental order exists; the booking is then managed through it. */
+  order: { id: string; number: string } | null;
   items: BookingItemDetail[];
   history: { from: BookingStatus | null; to: BookingStatus; by: string; at: string }[];
 }

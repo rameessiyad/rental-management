@@ -10,6 +10,8 @@ const PROTECTED = [
   "/rentals",
   "/bookings",
   "/calendar",
+  "/quotations",
+  "/rental-orders",
   "/customers",
   "/reports",
   "/branches",

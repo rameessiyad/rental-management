@@ -18,6 +18,11 @@ export const Permission = {
   CUSTOMER_MANAGE: "customer:manage",
   BOOKING_READ: "booking:read",
   BOOKING_MANAGE: "booking:manage",
+  QUOTATION_READ: "quotation:read",
+  QUOTATION_MANAGE: "quotation:manage",
+  QUOTATION_APPROVE: "quotation:approve",
+  ORDER_READ: "order:read",
+  ORDER_MANAGE: "order:manage",
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];
 
@@ -63,6 +68,11 @@ export const SYSTEM_ROLES: Record<RoleKey, SystemRole> = {
       Permission.CUSTOMER_MANAGE,
       Permission.BOOKING_READ,
       Permission.BOOKING_MANAGE,
+      Permission.QUOTATION_READ,
+      Permission.QUOTATION_MANAGE,
+      Permission.QUOTATION_APPROVE,
+      Permission.ORDER_READ,
+      Permission.ORDER_MANAGE,
     ],
   },
   staff: {
@@ -76,6 +86,9 @@ export const SYSTEM_ROLES: Record<RoleKey, SystemRole> = {
       Permission.CUSTOMER_READ,
       Permission.BOOKING_READ,
       Permission.BOOKING_MANAGE,
+      Permission.QUOTATION_READ,
+      Permission.QUOTATION_MANAGE,
+      Permission.ORDER_READ,
     ],
   },
 };

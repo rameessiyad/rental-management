@@ -22,12 +22,13 @@ import { lockEquipment, refused } from "./inventory-shared";
  * READ COMMITTED on purpose: after waiting for a lock, the next statement sees what the other
  * transaction committed, so the second of two competing confirmations counts the first.
  */
-const locking = <T>(work: (tx: Transaction) => Promise<T>) =>
+export const locking = <T>(work: (tx: Transaction) => Promise<T>) =>
   db().$transaction(work, { isolationLevel: "ReadCommitted", maxWait: 10_000, timeout: 20_000 });
 
 const include = {
   customer: true,
   branch: { select: { name: true } },
+  order: { select: { id: true, number: true } },
   items: {
     orderBy: { id: "asc" },
     include: {
@@ -67,22 +68,22 @@ const toSummary = (row: Row): BookingSummary => ({
 });
 
 /** Another company's booking is indistinguishable from one that does not exist. */
-async function find(tx: Transaction, tenantId: string, id: string) {
+export async function findBooking(tx: Transaction, tenantId: string, id: string) {
   const booking = await tx.booking.findFirst({ where: { id, tenantId }, include });
   if (!booking) throw HttpError.notFound("Booking not found");
   return booking;
 }
 
 /** Locks the booking, so two changes to it happen one after the other. */
-async function lockBooking(tx: Transaction, tenantId: string, id: string) {
+export async function lockBooking(tx: Transaction, tenantId: string, id: string) {
   await tx.$queryRaw`SELECT "id" FROM "bookings"
     WHERE "tenant_id" = ${tenantId}::uuid AND "id" = ${id}::uuid FOR UPDATE`;
-  return find(tx, tenantId, id);
+  return findBooking(tx, tenantId, id);
 }
 
 export async function getBooking(context: TenantContext, id: string): Promise<BookingDetail> {
   const tenantId = context.id;
-  const row = await find(db(), tenantId, id);
+  const row = await findBooking(db(), tenantId, id);
   const history = await db().bookingStatusHistory.findMany({
     where: { tenantId, bookingId: id },
     include: { changedBy: { select: { user: { select: { fullName: true } } } } },
@@ -109,6 +110,7 @@ export async function getBooking(context: TenantContext, id: string): Promise<Bo
     notes: row.notes,
     internalRemarks: row.internalRemarks,
     createdBy: creator?.user.fullName ?? "",
+    order: row.order,
     items: row.items.map((item) => {
       const loaded = stock?.get(item.equipmentId);
       const free = loaded ? availability(spanOf(row), loaded) : null;
@@ -252,7 +254,7 @@ async function reserve(tx: Transaction, tenantId: string, booking: Period, lines
   return units;
 }
 
-async function assertActive(
+export async function assertActive(
   tx: Transaction,
   tenantId: string,
   { customerId, branchId }: { customerId: string; branchId: string },
@@ -338,7 +340,12 @@ async function writeLines(
 }
 
 /** Checks the whole booking against stock and replaces its allocations. */
-async function allocate(tx: Transaction, tenantId: string, booking: Row, previous: Row = booking) {
+export async function allocate(
+  tx: Transaction,
+  tenantId: string,
+  booking: Row,
+  previous: Row = booking,
+) {
   const lines = booking.items.map((item) => ({
     equipmentId: item.equipmentId,
     quantity: item.quantity,
@@ -374,7 +381,12 @@ const actions: Record<BookingAction, { from: BookingStatus[]; to: BookingStatus 
 };
 
 /** Applies an action to a booking the caller has locked, together with its equipment. */
-async function apply(tx: Transaction, context: TenantContext, booking: Row, action: BookingAction) {
+export async function applyAction(
+  tx: Transaction,
+  context: TenantContext,
+  booking: Row,
+  action: BookingAction,
+) {
   const tenantId = context.id;
   const { from, to } = actions[action];
   if (!from.includes(booking.status)) {
@@ -414,95 +426,124 @@ async function apply(tx: Transaction, context: TenantContext, booking: Row, acti
   });
 }
 
+/** Once ordered, the booking is the order's reservation and only the order changes it. */
+function assertNotOrdered(booking: Row) {
+  if (booking.order) {
+    throw HttpError.conflict(
+      `This booking belongs to rental order ${booking.order.number} and is managed there`,
+    );
+  }
+}
+
 export async function changeStatus(context: TenantContext, id: string, action: BookingAction) {
   await locking(async (tx) => {
     const booking = await lockBooking(tx, context.id, id);
+    assertNotOrdered(booking);
     await lockEquipment(
       tx,
       context.id,
       booking.items.map((item) => item.equipmentId),
     );
-    await apply(tx, context, booking, action);
+    await applyAction(tx, context, booking, action);
   });
   return getBooking(context, id);
+}
+
+export async function insertBooking(
+  tx: Transaction,
+  context: TenantContext,
+  data: CreateBookingData,
+) {
+  const tenantId = context.id;
+  await lockEquipment(
+    tx,
+    tenantId,
+    data.items.map((item) => item.equipmentId),
+  );
+  await assertActive(tx, tenantId, data);
+  // The increment locks the company row until commit, so numbers cannot be shared.
+  const tenant = await tx.tenant.update({
+    where: { id: tenantId },
+    data: { bookingNumberNext: { increment: 1 } },
+  });
+  const booking = await tx.booking.create({
+    data: {
+      tenantId,
+      branchId: data.branchId,
+      customerId: data.customerId,
+      number: `BK-${String(tenant.bookingNumberNext - 1).padStart(4, "0")}`,
+      startAt: new Date(data.startAt),
+      endAt: new Date(data.endAt),
+      notes: data.notes || null,
+      internalRemarks: data.internalRemarks || null,
+      totalAmount: 0,
+      createdById: context.membershipId,
+    },
+  });
+  await writeLines(tx, tenantId, booking.id, data);
+  await tx.bookingStatusHistory.create({
+    data: {
+      tenantId,
+      bookingId: booking.id,
+      toStatus: "DRAFT",
+      changedById: context.membershipId,
+    },
+  });
+  if (data.intent !== "DRAFT") {
+    const action = data.intent === "HOLD" ? "hold" : "confirm";
+    await applyAction(tx, context, await findBooking(tx, tenantId, booking.id), action);
+  }
+  return booking.id;
 }
 
 export async function createBooking(context: TenantContext, data: CreateBookingData) {
-  const tenantId = context.id;
-  const id = await locking(async (tx) => {
-    await lockEquipment(
-      tx,
-      tenantId,
-      data.items.map((item) => item.equipmentId),
-    );
-    await assertActive(tx, tenantId, data);
-    // The increment locks the company row until commit, so numbers cannot be shared.
-    const tenant = await tx.tenant.update({
-      where: { id: tenantId },
-      data: { bookingNumberNext: { increment: 1 } },
-    });
-    const booking = await tx.booking.create({
-      data: {
-        tenantId,
-        branchId: data.branchId,
-        customerId: data.customerId,
-        number: `BK-${String(tenant.bookingNumberNext - 1).padStart(4, "0")}`,
-        startAt: new Date(data.startAt),
-        endAt: new Date(data.endAt),
-        notes: data.notes || null,
-        internalRemarks: data.internalRemarks || null,
-        totalAmount: 0,
-        createdById: context.membershipId,
-      },
-    });
-    await writeLines(tx, tenantId, booking.id, data);
-    await tx.bookingStatusHistory.create({
-      data: {
-        tenantId,
-        bookingId: booking.id,
-        toStatus: "DRAFT",
-        changedById: context.membershipId,
-      },
-    });
-    if (data.intent !== "DRAFT") {
-      const action = data.intent === "HOLD" ? "hold" : "confirm";
-      await apply(tx, context, await find(tx, tenantId, booking.id), action);
-    }
-    return booking.id;
-  });
+  const id = await locking((tx) => insertBooking(tx, context, data));
   return getBooking(context, id);
 }
 
+/** Rewrites an open booking the caller has locked. One that holds stock must still fit. */
+export async function reviseBooking(
+  tx: Transaction,
+  tenantId: string,
+  current: Row,
+  data: BookingData,
+) {
+  const id = current.id;
+  if (current.status === "CANCELLED" || current.status === "COMPLETED") {
+    throw HttpError.conflict(`A ${current.status.toLowerCase()} booking cannot be edited`);
+  }
+  await lockEquipment(
+    tx,
+    tenantId,
+    [...current.items, ...data.items].map((item) => item.equipmentId),
+  );
+  if (data.customerId !== current.customerId || data.branchId !== current.branchId) {
+    await assertActive(tx, tenantId, data);
+  }
+  await tx.booking.update({
+    where: { tenantId_id: { tenantId, id } },
+    data: {
+      branchId: data.branchId,
+      customerId: data.customerId,
+      startAt: new Date(data.startAt),
+      endAt: new Date(data.endAt),
+      notes: data.notes === undefined ? undefined : data.notes || null,
+      internalRemarks:
+        data.internalRemarks === undefined ? undefined : data.internalRemarks || null,
+    },
+  });
+  await writeLines(tx, tenantId, id, data, current);
+  // If it no longer fits, the caller's transaction fails and none of it is saved.
+  if (isHolding(current)) {
+    await allocate(tx, tenantId, await findBooking(tx, tenantId, id), current);
+  }
+}
+
 export async function updateBooking(context: TenantContext, id: string, data: BookingData) {
-  const tenantId = context.id;
   await locking(async (tx) => {
-    const current = await lockBooking(tx, tenantId, id);
-    if (current.status === "CANCELLED" || current.status === "COMPLETED") {
-      throw HttpError.conflict(`A ${current.status.toLowerCase()} booking cannot be edited`);
-    }
-    await lockEquipment(
-      tx,
-      tenantId,
-      [...current.items, ...data.items].map((item) => item.equipmentId),
-    );
-    if (data.customerId !== current.customerId || data.branchId !== current.branchId) {
-      await assertActive(tx, tenantId, data);
-    }
-    await tx.booking.update({
-      where: { tenantId_id: { tenantId, id } },
-      data: {
-        branchId: data.branchId,
-        customerId: data.customerId,
-        startAt: new Date(data.startAt),
-        endAt: new Date(data.endAt),
-        notes: data.notes === undefined ? undefined : data.notes || null,
-        internalRemarks:
-          data.internalRemarks === undefined ? undefined : data.internalRemarks || null,
-      },
-    });
-    await writeLines(tx, tenantId, id, data, current);
-    // A booking that holds stock must still fit after the change, or none of it is saved.
-    if (isHolding(current)) await allocate(tx, tenantId, await find(tx, tenantId, id), current);
+    const current = await lockBooking(tx, context.id, id);
+    assertNotOrdered(current);
+    await reviseBooking(tx, context.id, current, data);
   });
   return getBooking(context, id);
 }
