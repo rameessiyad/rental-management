@@ -55,6 +55,9 @@ model Tenant {
   // Generated customer codes are "<prefix>-<number>"; the number is taken atomically.
   customerCodePrefix String       @default("CUS") @map("customer_code_prefix")
   customerCodeNext   Int          @default(1) @map("customer_code_next")
+  // How long a PENDING booking holds stock. 0 means pending bookings hold nothing.
+  bookingHoldHours   Int          @default(24) @map("booking_hold_hours")
+  bookingNumberNext  Int          @default(1) @map("booking_number_next")
   createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -69,6 +72,7 @@ model Tenant {
   equipment         Equipment[]
   customers         Customer[]
   customerAddresses CustomerAddress[]
+  bookings          Booking[]
 
   @@map("tenants")
 }
@@ -101,6 +105,7 @@ model Branch {
   stock          BranchStock[]
   stockMovements StockMovement[]
   maintenance    Maintenance[]
+  bookings       Booking[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -137,15 +142,17 @@ model TenantMembership {
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant           Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  branch           Branch?         @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  tenant           Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user             User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch           Branch?                @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
   roles            UserRole[]
   sessions         Session[]
   invitationsSent  Invitation[]
   stockMovements   StockMovement[]
   maintenance      Maintenance[]
   customersCreated Customer[]
+  bookingsCreated  Booking[]
+  bookingChanges   BookingStatusHistory[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, userId])
@@ -420,12 +427,13 @@ model Equipment {
   createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  category    EquipmentCategory @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict)
-  units       EquipmentUnit[]
-  stock       BranchStock[]
-  movements   StockMovement[]
-  maintenance Maintenance[]
+  tenant       Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  category     EquipmentCategory @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict)
+  units        EquipmentUnit[]
+  stock        BranchStock[]
+  movements    StockMovement[]
+  maintenance  Maintenance[]
+  bookingItems BookingItem[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -447,9 +455,10 @@ model EquipmentUnit {
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  equipment   Equipment     @relation(fields: [tenantId, equipmentId], references: [tenantId, id], onDelete: Restrict)
-  branch      Branch        @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  equipment   Equipment           @relation(fields: [tenantId, equipmentId], references: [tenantId, id], onDelete: Restrict)
+  branch      Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
   maintenance Maintenance[]
+  allocations BookingAllocation[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, equipmentId, id])
@@ -583,6 +592,7 @@ model Customer {
   tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   createdBy TenantMembership  @relation(fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict)
   addresses CustomerAddress[]
+  bookings  Booking[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -615,4 +625,103 @@ model CustomerAddress {
 
   @@index([tenantId, customerId])
   @@map("customer_addresses")
+}
+
+enum BookingStatus {
+  DRAFT
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+/// The rental period is [startAt, endAt): a booking ending at 10:00 does not clash with one
+/// starting at 10:00. Stock is held while CONFIRMED, or PENDING with an unexpired hold.
+/// Later rental-order and dispatch records should reference these rows rather than reserve
+/// stock a second time.
+model Booking {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  tenantId        String        @map("tenant_id") @db.Uuid
+  branchId        String        @map("branch_id") @db.Uuid
+  customerId      String        @map("customer_id") @db.Uuid
+  number          String
+  status          BookingStatus @default(DRAFT)
+  startAt         DateTime      @map("start_at") @db.Timestamptz(3)
+  endAt           DateTime      @map("end_at") @db.Timestamptz(3)
+  holdExpiresAt   DateTime?     @map("hold_expires_at") @db.Timestamptz(3)
+  notes           String?
+  internalRemarks String?       @map("internal_remarks")
+  totalAmount     Decimal       @map("total_amount") @db.Decimal(14, 2)
+  createdById     String        @map("created_by_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  tenant    Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch    Branch                 @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  customer  Customer               @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
+  createdBy TenantMembership       @relation(fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict)
+  items     BookingItem[]
+  history   BookingStatusHistory[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, branchId, status, startAt, endAt])
+  @@index([tenantId, customerId])
+  @@index([tenantId, createdAt])
+  @@map("bookings")
+}
+
+model BookingItem {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  tenantId    String      @map("tenant_id") @db.Uuid
+  bookingId   String      @map("booking_id") @db.Uuid
+  equipmentId String      @map("equipment_id") @db.Uuid
+  quantity    Int
+  // The rate agreed when the line was priced.
+  rate        Decimal?    @db.Decimal(12, 2)
+  ratePeriod  RatePeriod? @map("rate_period")
+  amount      Decimal     @db.Decimal(14, 2)
+
+  booking     Booking             @relation(fields: [tenantId, bookingId], references: [tenantId, id], onDelete: Cascade)
+  equipment   Equipment           @relation(fields: [tenantId, equipmentId], references: [tenantId, id], onDelete: Restrict)
+  allocations BookingAllocation[]
+
+  @@unique([tenantId, equipmentId, id])
+  @@unique([bookingId, equipmentId])
+  @@index([tenantId, equipmentId])
+  @@map("booking_items")
+}
+
+/// A specific serialized unit set aside for a line.
+model BookingAllocation {
+  id            String  @id @default(uuid(7)) @db.Uuid
+  tenantId      String  @map("tenant_id") @db.Uuid
+  bookingItemId String  @map("booking_item_id") @db.Uuid
+  equipmentId   String  @map("equipment_id") @db.Uuid
+  unitId        String  @map("unit_id") @db.Uuid
+  // Picked by a person, so it is never swapped for another unit automatically.
+  chosen        Boolean @default(false)
+
+  item BookingItem   @relation(fields: [tenantId, equipmentId, bookingItemId], references: [tenantId, equipmentId, id], onDelete: Cascade)
+  unit EquipmentUnit @relation(fields: [tenantId, equipmentId, unitId], references: [tenantId, equipmentId, id], onDelete: Restrict)
+
+  @@unique([bookingItemId, unitId])
+  @@index([tenantId, unitId])
+  @@map("booking_allocations")
+}
+
+model BookingStatusHistory {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  tenantId    String         @map("tenant_id") @db.Uuid
+  bookingId   String         @map("booking_id") @db.Uuid
+  fromStatus  BookingStatus? @map("from_status")
+  toStatus    BookingStatus  @map("to_status")
+  changedById String         @map("changed_by_id") @db.Uuid
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  booking   Booking          @relation(fields: [tenantId, bookingId], references: [tenantId, id], onDelete: Cascade)
+  changedBy TenantMembership @relation(fields: [tenantId, changedById], references: [tenantId, id], onDelete: Restrict)
+
+  @@index([tenantId, bookingId])
+  @@map("booking_status_history")
 }

@@ -60,6 +60,7 @@ export function CompanyForm({ company, types, onCancel, onSaved }: CompanyFormPr
       state: company.state ?? "",
       postalCode: company.postalCode ?? "",
       customerCodePrefix: company.customerCodePrefix,
+      bookingHoldHours: String(company.bookingHoldHours),
     },
   });
   const categories = useController({ control, name: "businessTypes" }).field;
@@ -179,16 +180,19 @@ export function CompanyForm({ company, types, onCancel, onSaved }: CompanyFormPr
         </div>
       </SectionCard>
 
-      <SectionCard
-        title="Numbering"
-        description="New customers without a code get the next number."
-      >
-        <div className="max-w-xs">
+      <SectionCard title="Bookings and numbering">
+        <div className="grid items-start gap-4 md:grid-cols-2">
           <TextField
             id="customerCodePrefix"
             label="Customer code prefix"
             error={errors.customerCodePrefix?.message}
             {...register("customerCodePrefix")}
+          />
+          <TextField
+            id="bookingHoldHours"
+            label="Pending booking hold (hours, 0 = none)"
+            error={errors.bookingHoldHours?.message}
+            {...register("bookingHoldHours")}
           />
         </div>
       </SectionCard>

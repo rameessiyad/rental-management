@@ -8,6 +8,8 @@ const PROTECTED = [
   "/stock",
   "/maintenance",
   "/rentals",
+  "/bookings",
+  "/calendar",
   "/customers",
   "/reports",
   "/branches",

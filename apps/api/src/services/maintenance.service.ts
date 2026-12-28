@@ -10,7 +10,14 @@ import { HttpError } from "../lib/http-error";
 import { db, type Transaction } from "../lib/prisma";
 import { blankToNull } from "../lib/values";
 import type { TenantContext } from "./context.service";
-import { dateOnly, findEquipment, refused, serializable, toDate } from "./inventory-shared";
+import {
+  dateOnly,
+  findEquipment,
+  refused,
+  serializable,
+  toDate,
+  lockEquipment,
+} from "./inventory-shared";
 
 const include = {
   equipment: { select: { name: true } },
@@ -91,6 +98,7 @@ export async function createMaintenance(context: TenantContext, data: Maintenanc
   const { equipmentId, status = "PENDING" } = data;
 
   return serializable(async (tx) => {
+    await lockEquipment(tx, tenantId, [equipmentId]);
     const equipment = await findEquipment(tx, tenantId, equipmentId);
     let target: { unitId: string | null; branchId: string; quantity: number };
 

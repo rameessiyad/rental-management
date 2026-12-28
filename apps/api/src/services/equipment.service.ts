@@ -15,7 +15,14 @@ import { HttpError } from "../lib/http-error";
 import { db, type Transaction } from "../lib/prisma";
 import { blankToNull } from "../lib/values";
 import type { TenantContext } from "./context.service";
-import { dateOnly, findEquipment, refused, serializable, toDate } from "./inventory-shared";
+import {
+  dateOnly,
+  findEquipment,
+  refused,
+  serializable,
+  toDate,
+  lockEquipment,
+} from "./inventory-shared";
 import { assertActiveBranch } from "./member.service";
 
 const include = {
@@ -250,6 +257,7 @@ export async function updateEquipment(
   const tenantId = context.id;
   const { name, code, categoryId, unitOfMeasure, isActive, ...optional } = data;
   await serializable(async (tx) => {
+    await lockEquipment(tx, tenantId, [id]);
     const current = await findEquipment(tx, tenantId, id);
     if (categoryId && categoryId !== current.categoryId) {
       await assertCategory(tx, tenantId, categoryId);
@@ -324,6 +332,7 @@ export async function updateUnit(
   const { assetNumber, branchId, purchaseDate, ...optional } = data;
   return serializable(async (tx) => {
     const unit = await findUnit(tx, tenantId, id);
+    await lockEquipment(tx, tenantId, [unit.equipmentId]);
     if (branchId && branchId !== unit.branchId) {
       if (held.includes(unit.status)) {
         throw refused("branchId", "This unit cannot move while it is in use or in maintenance");
@@ -352,6 +361,7 @@ export async function setUnitStatus(
 ) {
   return serializable(async (tx) => {
     const unit = await findUnit(tx, tenantId, id);
+    await lockEquipment(tx, tenantId, [unit.equipmentId]);
     if (!UNIT_TRANSITIONS[unit.status].includes(status)) {
       throw refused(
         "status",

@@ -66,6 +66,7 @@ export interface TenantProfile {
   state: string | null;
   postalCode: string | null;
   customerCodePrefix: string;
+  bookingHoldHours: number;
   businessTypes: string[];
   branches: BranchSummary[];
 }

@@ -60,6 +60,15 @@ Customers belong to the company and are shared by every branch. A blank customer
 in as `<prefix>-<number>`; the prefix is set in Settings → Company Profile. Matching email,
 phone or tax numbers raise a warning and are still allowed.
 
+## Bookings and availability
+
+- A rental period includes its start and excludes its return time.
+- Confirmed bookings hold stock. Pending ones hold it for the company's "pending booking hold" (Company Profile, default 24 hours, 0 holds nothing). Drafts, cancelled and completed bookings hold nothing.
+- One calculation (`apps/api/src/services/availability.engine.ts`) serves the availability search, calendar and confirmation. Stock is branch stock minus maintenance, rented and unusable units, minus the peak of overlapping bookings.
+- Confirming locks the equipment rows and rechecks inside the same transaction. Stock adjustments, new maintenance and unit changes take the same lock.
+- Open maintenance has no end date, so it counts against every period.
+- Later dispatch work should use `booking_allocations`, and must not also count booked stock as rented, or it is subtracted twice.
+
 ## Getting started
 
 Requirements: Node.js 22.12+ or 24+, and npm 10+. Run all commands from the repository root.

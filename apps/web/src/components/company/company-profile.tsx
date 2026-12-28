@@ -72,6 +72,10 @@ export function CompanyProfile() {
                 ["Currency", company.currency],
                 ["Customer code prefix", company.customerCodePrefix],
                 [
+                  "Pending booking hold",
+                  company.bookingHoldHours ? `${company.bookingHoldHours} hours` : "Holds nothing",
+                ],
+                [
                   "Business categories",
                   types.data
                     .filter((type) => company.businessTypes.includes(type.key))

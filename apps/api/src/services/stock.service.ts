@@ -9,7 +9,7 @@ import { HttpError } from "../lib/http-error";
 import { db } from "../lib/prisma";
 import type { TenantContext } from "./context.service";
 import { addQuantities, listEquipment } from "./equipment.service";
-import { findEquipment, refused, serializable } from "./inventory-shared";
+import { findEquipment, refused, serializable, lockEquipment } from "./inventory-shared";
 
 export interface OverviewFilters {
   branchId?: string;
@@ -98,6 +98,7 @@ export async function adjustStock(context: TenantContext, data: AdjustmentData) 
   const { equipmentId, branchId, type, quantity, reason, notes } = data;
 
   await serializable(async (tx) => {
+    await lockEquipment(tx, tenantId, [equipmentId]);
     const equipment = await findEquipment(tx, tenantId, equipmentId);
     if (equipment.trackingType !== "BULK") {
       throw refused("equipmentId", "Serialized equipment is changed unit by unit");

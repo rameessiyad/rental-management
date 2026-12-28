@@ -18,6 +18,18 @@ export async function findEquipment(tx: Transaction, tenantId: string, id: strin
   return equipment;
 }
 
+/**
+ * Held until commit. Confirming a booking takes this lock before it counts stock, and so must
+ * anything that reduces stock, or the two could each act on what the other is about to change.
+ * "NO KEY" leaves rows that merely reference the equipment free to be inserted. Callers naming
+ * several take them in id order, so they cannot deadlock.
+ */
+export async function lockEquipment(tx: Transaction, tenantId: string, ids: string[]) {
+  await tx.$queryRaw`SELECT "id" FROM "equipment"
+    WHERE "tenant_id" = ${tenantId}::uuid AND "id" = ANY(${ids}::uuid[])
+    ORDER BY "id" FOR NO KEY UPDATE`;
+}
+
 export const dateOnly = (date: Date | null) => date?.toISOString().slice(0, 10) ?? null;
 
 /** "" or undefined from a form, to a DATE value. Undefined leaves the column alone. */

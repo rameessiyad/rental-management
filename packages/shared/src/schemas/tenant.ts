@@ -33,6 +33,12 @@ export const companyProfileSchema = z.object({
   businessEmail: optionalEmail,
   alternatePhone: optionalPhone,
   website: optionalWebsite,
+  bookingHoldHours: z
+    .string()
+    .trim()
+    .regex(/^\d{1,3}$/, "Enter a number of hours from 0 to 720")
+    .refine((value) => Number(value) <= 720, "At most 720 hours")
+    .optional(),
   customerCodePrefix: z
     .string()
     .trim()

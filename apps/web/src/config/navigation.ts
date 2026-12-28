@@ -1,6 +1,8 @@
 import {
   BarChart3,
   Boxes,
+  CalendarCheck,
+  CalendarDays,
   Building,
   Building2,
   ClipboardList,
@@ -36,7 +38,7 @@ export const modulePlaceholders = {
     label: "Rentals",
     href: "/rentals",
     icon: ClipboardList,
-    description: "Bookings, hand-overs and returns across every branch.",
+    description: "Hand-overs and returns across every branch.",
   },
   reports: {
     label: "Reports",
@@ -66,7 +68,12 @@ const dashboard: NavItem = { label: "Dashboard", href: "/dashboard", icon: Layou
 export const navigation: NavSection[] = [
   {
     title: "Operations",
-    items: [dashboard, modulePlaceholders.rentals],
+    items: [
+      dashboard,
+      { label: "Bookings", href: "/bookings", icon: CalendarCheck },
+      { label: "Availability", href: "/calendar", icon: CalendarDays },
+      modulePlaceholders.rentals,
+    ],
   },
   { title: "Contacts", items: [{ label: "Customers", href: "/customers", icon: Users }] },
   { title: "Inventory", items: inventory },
