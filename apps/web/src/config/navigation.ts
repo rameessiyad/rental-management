@@ -38,12 +38,6 @@ export const modulePlaceholders = {
     icon: ClipboardList,
     description: "Bookings, hand-overs and returns across every branch.",
   },
-  customers: {
-    label: "Customers",
-    href: "/customers",
-    icon: Users,
-    description: "The companies and people who rent from you.",
-  },
   reports: {
     label: "Reports",
     href: "/reports",
@@ -72,8 +66,9 @@ const dashboard: NavItem = { label: "Dashboard", href: "/dashboard", icon: Layou
 export const navigation: NavSection[] = [
   {
     title: "Operations",
-    items: [dashboard, modulePlaceholders.rentals, modulePlaceholders.customers],
+    items: [dashboard, modulePlaceholders.rentals],
   },
+  { title: "Contacts", items: [{ label: "Customers", href: "/customers", icon: Users }] },
   { title: "Inventory", items: inventory },
   {
     title: "Manage",

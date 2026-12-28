@@ -70,6 +70,7 @@ export function CompanyProfile() {
                 ["Website", company.website],
                 ["Country", countryName(company.country)],
                 ["Currency", company.currency],
+                ["Customer code prefix", company.customerCodePrefix],
                 [
                   "Business categories",
                   types.data

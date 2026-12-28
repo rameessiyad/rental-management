@@ -12,6 +12,19 @@ export const optionalPhone = z
   .regex(/^$|^\+?[\d\s().-]{6,}$/, "Enter a valid phone number")
   .optional();
 
+export const optionalWebsite = z
+  .string()
+  .trim()
+  .max(200)
+  .transform((value) => (!value || /^https?:\/\//i.test(value) ? value : `https://${value}`))
+  .refine(
+    (value) =>
+      !value ||
+      z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).safeParse(value).success,
+    "Enter a valid website address",
+  )
+  .optional();
+
 export const optionalEmail = z
   .string()
   .trim()

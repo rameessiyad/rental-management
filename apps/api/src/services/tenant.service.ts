@@ -30,6 +30,7 @@ export async function getTenantProfile({ id }: TenantContext): Promise<TenantPro
     city: tenant.city,
     state: tenant.state,
     postalCode: tenant.postalCode,
+    customerCodePrefix: tenant.customerCodePrefix,
     businessTypes: tenant.businessTypes.map(({ businessType }) => businessType.key),
     branches: tenant.branches.map((branch) => ({
       id: branch.id,
@@ -41,11 +42,11 @@ export async function getTenantProfile({ id }: TenantContext): Promise<TenantPro
 }
 
 export async function updateTenant(context: TenantContext, data: UpdateTenantData) {
-  const { businessTypes, name, country, currency, ...optional } = data;
+  const { businessTypes, name, country, currency, customerCodePrefix, ...optional } = data;
   await db().$transaction(async (tx) => {
     await tx.tenant.update({
       where: { id: context.id },
-      data: { ...blankToNull(optional), name, country, currency },
+      data: { ...blankToNull(optional), name, country, currency, customerCodePrefix },
     });
     if (businessTypes) {
       const types = await resolveBusinessTypes(tx, businessTypes, "body.businessTypes");

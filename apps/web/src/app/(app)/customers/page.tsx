@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/layout/module-placeholder";
+import { CustomerList } from "@/components/customers/customer-list";
 
 export const metadata: Metadata = { title: "Customers" };
 
 export default function CustomersPage() {
-  return <ModulePlaceholder slug="customers" />;
+  return <CustomerList />;
 }

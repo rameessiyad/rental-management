@@ -18,7 +18,8 @@ export const requestLogger = pinoHttp({
     req: (req: { id: string; method: string; url: string }) => ({
       id: req.id,
       method: req.method,
-      url: req.url,
+      // Search terms can be a customer's phone number or email address.
+      url: req.url.replace(/([?&]search=)[^&]*/, "$1[redacted]"),
     }),
     res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
   },

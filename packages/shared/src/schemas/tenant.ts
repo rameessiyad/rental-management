@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { COUNTRY_CODES } from "../countries";
 import { ROLE_KEYS } from "../rbac";
-import { optionalEmail, optionalPhone, optionalText } from "./fields";
+import { optionalEmail, optionalPhone, optionalText, optionalWebsite } from "./fields";
 
 const currencies = new Set(Intl.supportedValuesOf("currency"));
 const countries = new Set(COUNTRY_CODES);
@@ -32,17 +32,12 @@ export const companyProfileSchema = z.object({
   businessTypes: businessTypesSchema,
   businessEmail: optionalEmail,
   alternatePhone: optionalPhone,
-  website: z
+  website: optionalWebsite,
+  customerCodePrefix: z
     .string()
     .trim()
-    .max(200)
-    .transform((value) => (!value || /^https?:\/\//i.test(value) ? value : `https://${value}`))
-    .refine(
-      (value) =>
-        !value ||
-        z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).safeParse(value).success,
-      "Enter a valid website address",
-    )
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{1,10}$/, "Use up to 10 letters or numbers")
     .optional(),
   addressLine1: optionalText(120),
   addressLine2: optionalText(120),

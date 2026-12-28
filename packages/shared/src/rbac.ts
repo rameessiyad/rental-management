@@ -14,6 +14,8 @@ export const Permission = {
   EQUIPMENT_MANAGE: "equipment:manage",
   INVENTORY_ADJUST: "inventory:adjust",
   MAINTENANCE_MANAGE: "maintenance:manage",
+  CUSTOMER_READ: "customer:read",
+  CUSTOMER_MANAGE: "customer:manage",
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];
 
@@ -55,12 +57,19 @@ export const SYSTEM_ROLES: Record<RoleKey, SystemRole> = {
       Permission.EQUIPMENT_MANAGE,
       Permission.INVENTORY_ADJUST,
       Permission.MAINTENANCE_MANAGE,
+      Permission.CUSTOMER_READ,
+      Permission.CUSTOMER_MANAGE,
     ],
   },
   staff: {
     name: "Staff",
     description: "Works within the branches",
     rank: 1,
-    permissions: [Permission.TENANT_READ, Permission.BRANCH_READ, Permission.EQUIPMENT_READ],
+    permissions: [
+      Permission.TENANT_READ,
+      Permission.BRANCH_READ,
+      Permission.EQUIPMENT_READ,
+      Permission.CUSTOMER_READ,
+    ],
   },
 };

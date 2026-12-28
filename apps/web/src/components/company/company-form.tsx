@@ -59,6 +59,7 @@ export function CompanyForm({ company, types, onCancel, onSaved }: CompanyFormPr
       city: company.city ?? "",
       state: company.state ?? "",
       postalCode: company.postalCode ?? "",
+      customerCodePrefix: company.customerCodePrefix,
     },
   });
   const categories = useController({ control, name: "businessTypes" }).field;
@@ -174,6 +175,20 @@ export function CompanyForm({ company, types, onCancel, onSaved }: CompanyFormPr
             label="Postal code"
             error={errors.postalCode?.message}
             {...register("postalCode")}
+          />
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        title="Numbering"
+        description="New customers without a code get the next number."
+      >
+        <div className="max-w-xs">
+          <TextField
+            id="customerCodePrefix"
+            label="Customer code prefix"
+            error={errors.customerCodePrefix?.message}
+            {...register("customerCodePrefix")}
           />
         </div>
       </SectionCard>

@@ -54,6 +54,12 @@ Equipment is tracked either unit by unit (serialized) or as a quantity per branc
 quantities change only through recorded adjustments, and open maintenance records hold stock out
 of availability. Images are https links; no file upload service is configured.
 
+## Customers
+
+Customers belong to the company and are shared by every branch. A blank customer code is filled
+in as `<prefix>-<number>`; the prefix is set in Settings → Company Profile. Matching email,
+phone or tax numbers raise a warning and are still allowed.
+
 ## Getting started
 
 Requirements: Node.js 22.12+ or 24+, and npm 10+. Run all commands from the repository root.
