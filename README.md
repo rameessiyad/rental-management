@@ -153,6 +153,11 @@ Review each new migration and remove any statement that drops it.
 | `npm run db:generate`, `npm run db:validate` | Prisma client generation, schema validation |
 | `npm run db:studio`                          | Prisma Studio                               |
 | `npm test -w @rental/api`                    | Integration tests on a temporary Postgres   |
+| `npm run db:seed:demo -w @rental/api`        | Demo data for one existing test company     |
+
+The seed script (`apps/api/src/scripts/seed-demo.ts`) fills the company of `test@gmail.com` with
+construction-rental demo data. It creates no user or company, deletes nothing, can be run again,
+and refuses to run with `NODE_ENV=production`.
 
 ## Authentication and tenancy
 
