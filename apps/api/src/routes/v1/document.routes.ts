@@ -12,44 +12,18 @@ import {
   type QuotationData,
   type QuotationListQuery,
 } from "@rental/shared";
-import { Router, type Response } from "express";
+import { Router } from "express";
 import { z } from "zod";
 import { handle } from "../../lib/handle";
-import { requireAuth, requirePermission, tenantOf } from "../../middleware/authenticate";
+import { pdfQuery, sendPdf } from "../../lib/send-pdf";
+import { requireAuth, requirePermission } from "../../middleware/authenticate";
 import { validate } from "../../middleware/validate";
-import type { TenantContext } from "../../services/context.service";
 import * as settings from "../../services/document-settings.service";
 import * as pdf from "../../services/pdf.service";
 import * as quotations from "../../services/quotation.service";
 import * as orders from "../../services/rental-order.service";
 
 const params = z.object({ id: uuidSchema });
-const pdfQuery = z.object({
-  tz: z.string().max(60).default("UTC"),
-  download: z.enum(["1"]).optional(),
-});
-
-function sendPdf(
-  work: (
-    tenant: TenantContext,
-    id: string,
-    timeZone: string,
-  ) => Promise<{ number: string; file: Buffer }>,
-) {
-  return async (_req: unknown, res: Response) => {
-    const input = res.locals.input as {
-      params: z.infer<typeof params>;
-      query: z.infer<typeof pdfQuery>;
-    };
-    const { number, file } = await work(tenantOf(res), input.params.id, input.query.tz);
-    res.set({
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `${input.query.download ? "attachment" : "inline"}; filename="${number}.pdf"`,
-    });
-    res.send(file);
-  };
-}
-
 export function documentRoutes(): Router {
   const router = Router();
   const can = (...permissions: Permission[]) => [

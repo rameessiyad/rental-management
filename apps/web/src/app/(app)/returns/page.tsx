@@ -1,0 +1,8 @@
+import type { Metadata } from "next";
+import { MovementList } from "@/components/fulfilment/movement-list";
+
+export const metadata: Metadata = { title: "Returns" };
+
+export default function Page() {
+  return <MovementList kind="return" />;
+}

@@ -7,9 +7,12 @@ import {
   CircleCheck,
   CircleX,
   Eye,
+  PackageCheck,
+  PackageOpen,
   Pencil,
   Send,
   TriangleAlert,
+  Truck,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -87,8 +90,59 @@ export function DocumentProfile({ kind, id }: { kind: DocumentKind; id: string }
     (status === "CONFIRMED" || status === "READY_FOR_DISPATCH") &&
     has(Permission.ORDER_MANAGE);
 
+  // Quantities still to hand over, and still with the customer.
+  const live = !quoting && status !== "CANCELLED" && status !== "COMPLETED";
+  const toDispatch = live && doc.items.some((item) => item.quantity > (item.dispatched ?? 0));
+  const toReturn =
+    !quoting && doc.items.some((item) => (item.dispatched ?? 0) > (item.returned ?? 0));
+  const started = !quoting && doc.items.some((item) => (item.dispatched ?? 0) > 0);
+
   const actions = (
     <>
+      {status === "CONFIRMED" && !quoting && has(Permission.DISPATCH_MANAGE) && (
+        <Button
+          variant="outline"
+          disabled={pending}
+          onClick={() => void run("ready", "Marked ready")}
+        >
+          <PackageCheck />
+          Ready for dispatch
+        </Button>
+      )}
+      {toDispatch && has(Permission.DISPATCH_MANAGE) && (
+        <Button asChild>
+          <Link href={`/dispatches/new?orderId=${id}` as Route}>
+            <Truck />
+            Dispatch
+          </Link>
+        </Button>
+      )}
+      {toReturn && has(Permission.RETURN_MANAGE) && (
+        <Button asChild>
+          <Link href={`/returns/new?orderId=${id}` as Route}>
+            <PackageOpen />
+            Receive return
+          </Link>
+        </Button>
+      )}
+      {live && started && !toReturn && toDispatch && has(Permission.ORDER_MANAGE) && (
+        <Button
+          variant="ghost"
+          disabled={pending}
+          onClick={() =>
+            setConfirmation({
+              title: `Close ${doc.number}?`,
+              description:
+                "The items not yet dispatched will never be. The order is completed and their reservation released.",
+              action: "Close order",
+              run: () => run("complete", "Order completed"),
+            })
+          }
+        >
+          <CircleCheck />
+          Close order
+        </Button>
+      )}
       <Button variant="outline" asChild>
         <Link href={`${meta.path}/${id}/preview` as Route}>
           <Eye />
@@ -239,6 +293,12 @@ export function DocumentProfile({ kind, id }: { kind: DocumentKind; id: string }
               <TableRow>
                 <TableHead>Item</TableHead>
                 <TableHead className="text-right">Quantity</TableHead>
+                {!quoting && (
+                  <>
+                    <TableHead className="text-right">Dispatched</TableHead>
+                    <TableHead className="text-right">Returned</TableHead>
+                  </>
+                )}
                 <TableHead>Duration</TableHead>
                 <TableHead className="text-right">Rate</TableHead>
                 <TableHead className="text-right">Discount</TableHead>
@@ -259,6 +319,12 @@ export function DocumentProfile({ kind, id }: { kind: DocumentKind; id: string }
                     )}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{item.quantity}</TableCell>
+                  {!quoting && (
+                    <>
+                      <TableCell className="text-right tabular-nums">{item.dispatched}</TableCell>
+                      <TableCell className="text-right tabular-nums">{item.returned}</TableCell>
+                    </>
+                  )}
                   <TableCell>
                     {item.rateUnits} × {periodLabels[item.ratePeriod].toLowerCase()}
                   </TableCell>
@@ -286,6 +352,26 @@ export function DocumentProfile({ kind, id }: { kind: DocumentKind; id: string }
           <PricingSummary totals={doc} currency={currency} />
         </div>
       </SectionCard>
+
+      {!quoting && (
+        <SectionCard title="Dispatches and returns">
+          <DetailList
+            items={(
+              [
+                ["Delivery notes", "/dispatches", doc.dispatches],
+                ["Return notes", "/returns", doc.returns],
+              ] as const
+            ).map(([title, path, list]) => [
+              title,
+              list?.length ? (
+                <span className="flex flex-wrap gap-3">
+                  {list.map((entry) => link(path, entry))}
+                </span>
+              ) : null,
+            ])}
+          />
+        </SectionCard>
+      )}
 
       <div className="grid items-start gap-6 xl:grid-cols-3">
         {(

@@ -9,13 +9,13 @@ import { PageContainer } from "@/components/layout/page-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { documentKinds, fetchPdf, type DocumentKind } from "@/lib/documents";
+import { fetchPdf, pdfKinds, type PdfKind } from "@/lib/documents";
 
-export function DocumentPreview({ kind, id }: { kind: DocumentKind; id: string }) {
+export function DocumentPreview({ kind, id }: { kind: PdfKind; id: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
-  const meta = documentKinds[kind];
+  const meta = pdfKinds[kind];
 
   useEffect(() => {
     let created: string | null = null;

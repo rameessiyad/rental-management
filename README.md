@@ -77,6 +77,13 @@ phone or tax numbers raise a warning and are still allowed.
 - Once ordered, a booking is changed only through its order.
 - Quotations past their validity date are marked expired when next viewed.
 
+## Dispatch and returns
+
+- A rental order's status follows from its quantities; it is never set by hand, apart from "ready for dispatch" and closing an order whose remaining items will not go out.
+- The order's booking stays the only reservation. Dispatched stock is shown as rented, and availability claims it through that booking, not twice. An overdue rental stays claimed until it is inspected back in.
+- Receiving a return changes no stock. Inspection does: good items become available, damaged and incomplete ones get a maintenance record, and missing ones stay outstanding until returned or written off.
+- Repair and replacement estimates are stored for later billing. Nothing is charged.
+
 ## Getting started
 
 Requirements: Node.js 22.12+ or 24+, and npm 10+. Run all commands from the repository root.

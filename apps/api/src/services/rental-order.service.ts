@@ -81,7 +81,21 @@ export async function getOrder(
     customerCode: row.customer.code,
     customerPhone: row.customer.phone,
     customerEmail: row.customer.email,
-    items: row.items.map((item) => toLine(item)),
+    items: row.items.map((item) => ({
+      ...toLine(item),
+      dispatched: item.dispatchedQuantity,
+      returned: item.returnedQuantity,
+    })),
+    dispatches: await db().dispatch.findMany({
+      where: { tenantId, orderId: id },
+      select: { id: true, number: true },
+      orderBy: { number: "asc" },
+    }),
+    returns: await db().equipmentReturn.findMany({
+      where: { tenantId, orderId: id },
+      select: { id: true, number: true },
+      orderBy: { number: "asc" },
+    }),
     charges: charges(row.charges),
     taxName: row.taxName,
     notes: row.notes,

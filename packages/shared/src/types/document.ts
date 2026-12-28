@@ -31,6 +31,9 @@ export interface DocumentLine {
   gross: string;
   discount: string;
   amount: string;
+  /** Rental orders only. */
+  dispatched?: number;
+  returned?: number;
   /** Open quotations only: what could be supplied for the period now. */
   available: number | null;
 }
@@ -64,6 +67,9 @@ export interface DocumentDetail<
   quotation: DocumentLink | null;
   order: DocumentLink | null;
   history: { to: Status; by: string | null; at: string }[];
+  /** Rental orders only. */
+  dispatches?: DocumentLink[];
+  returns?: DocumentLink[];
 }
 
 export interface DocumentPage<Status = QuotationStatus | OrderStatus> {

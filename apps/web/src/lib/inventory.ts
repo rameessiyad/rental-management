@@ -34,6 +34,9 @@ export const movementLabels: Record<MovementType, string> = {
   STOCK_IN: "Stock in",
   STOCK_OUT: "Stock out",
   CORRECTION: "Correction",
+  DISPATCH: "Dispatched",
+  RETURN: "Returned",
+  WRITE_OFF: "Written off",
 };
 
 export const maintenanceTypeLabels: Record<MaintenanceType, string> = {

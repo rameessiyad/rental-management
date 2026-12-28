@@ -60,6 +60,8 @@ model Tenant {
   bookingNumberNext   Int          @default(1) @map("booking_number_next")
   quotationNumberNext Int          @default(1) @map("quotation_number_next")
   orderNumberNext     Int          @default(1) @map("order_number_next")
+  dispatchNumberNext  Int          @default(1) @map("dispatch_number_next")
+  returnNumberNext    Int          @default(1) @map("return_number_next")
   createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -113,6 +115,8 @@ model Branch {
   bookings       Booking[]
   quotations     Quotation[]
   rentalOrders   RentalOrder[]
+  dispatches     Dispatch[]
+  returns        EquipmentReturn[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -149,19 +153,22 @@ model TenantMembership {
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant            Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  branch            Branch?                @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
-  roles             UserRole[]
-  sessions          Session[]
-  invitationsSent   Invitation[]
-  stockMovements    StockMovement[]
-  maintenance       Maintenance[]
-  customersCreated  Customer[]
-  bookingsCreated   Booking[]
-  bookingChanges    BookingStatusHistory[]
-  quotationsCreated Quotation[]
-  ordersCreated     RentalOrder[]
+  tenant             Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user               User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch             Branch?                @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  roles              UserRole[]
+  sessions           Session[]
+  invitationsSent    Invitation[]
+  stockMovements     StockMovement[]
+  maintenance        Maintenance[]
+  customersCreated   Customer[]
+  bookingsCreated    Booking[]
+  bookingChanges     BookingStatusHistory[]
+  quotationsCreated  Quotation[]
+  ordersCreated      RentalOrder[]
+  dispatchesPrepared Dispatch[]
+  returnsReceived    EquipmentReturn[]      @relation("returnReceivedBy")
+  returnsInspected   EquipmentReturn[]      @relation("returnInspectedBy")
 
   @@unique([tenantId, id])
   @@unique([tenantId, userId])
@@ -373,6 +380,10 @@ enum MovementType {
   STOCK_IN
   STOCK_OUT
   CORRECTION
+  // For these three, balance_after is what is left on the premises.
+  DISPATCH
+  RETURN
+  WRITE_OFF
 }
 
 enum MaintenanceType {
@@ -436,8 +447,8 @@ model Equipment {
   createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tenant         Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  category       EquipmentCategory @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict)
+  tenant         Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  category       EquipmentCategory     @relation(fields: [tenantId, categoryId], references: [tenantId, id], onDelete: Restrict)
   units          EquipmentUnit[]
   stock          BranchStock[]
   movements      StockMovement[]
@@ -445,6 +456,8 @@ model Equipment {
   bookingItems   BookingItem[]
   quotationItems QuotationItem[]
   orderItems     RentalOrderItem[]
+  dispatchItems  DispatchItem[]
+  returnItems    EquipmentReturnItem[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -466,10 +479,11 @@ model EquipmentUnit {
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  equipment   Equipment           @relation(fields: [tenantId, equipmentId], references: [tenantId, id], onDelete: Restrict)
-  branch      Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
-  maintenance Maintenance[]
-  allocations BookingAllocation[]
+  equipment     Equipment           @relation(fields: [tenantId, equipmentId], references: [tenantId, id], onDelete: Restrict)
+  branch        Branch              @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  maintenance   Maintenance[]
+  allocations   BookingAllocation[]
+  dispatchUnits DispatchUnit[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, equipmentId, id])
@@ -550,6 +564,9 @@ model Maintenance {
   branch    Branch           @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
   createdBy TenantMembership @relation(fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict)
 
+  inspections ReturnInspection[]
+
+  @@unique([tenantId, id])
   @@index([tenantId, status])
   @@index([tenantId, equipmentId])
   @@map("maintenance")
@@ -896,14 +913,16 @@ model RentalOrder {
   bookingId       String            @map("booking_id") @db.Uuid
   quotationId     String?           @map("quotation_id") @db.Uuid
 
-  tenant    Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
-  branch    Branch                     @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
-  customer  Customer                   @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
-  createdBy TenantMembership           @relation(fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict)
-  booking   Booking                    @relation(fields: [tenantId, bookingId], references: [tenantId, id], onDelete: Restrict)
-  quotation Quotation?                 @relation(fields: [tenantId, quotationId], references: [tenantId, id], onDelete: Restrict)
-  items     RentalOrderItem[]
-  history   RentalOrderStatusHistory[]
+  tenant     Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  branch     Branch                     @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  customer   Customer                   @relation(fields: [tenantId, customerId], references: [tenantId, id], onDelete: Restrict)
+  createdBy  TenantMembership           @relation(fields: [tenantId, createdById], references: [tenantId, id], onDelete: Restrict)
+  booking    Booking                    @relation(fields: [tenantId, bookingId], references: [tenantId, id], onDelete: Restrict)
+  quotation  Quotation?                 @relation(fields: [tenantId, quotationId], references: [tenantId, id], onDelete: Restrict)
+  items      RentalOrderItem[]
+  history    RentalOrderStatusHistory[]
+  dispatches Dispatch[]
+  returns    EquipmentReturn[]
 
   @@unique([tenantId, bookingId])
   @@unique([tenantId, quotationId])
@@ -916,22 +935,27 @@ model RentalOrder {
 }
 
 model RentalOrderItem {
-  id          String     @id @default(uuid(7)) @db.Uuid
-  tenantId    String     @map("tenant_id") @db.Uuid
-  orderId     String     @map("order_id") @db.Uuid
-  equipmentId String     @map("equipment_id") @db.Uuid
-  position    Int
+  id                 String     @id @default(uuid(7)) @db.Uuid
+  tenantId           String     @map("tenant_id") @db.Uuid
+  orderId            String     @map("order_id") @db.Uuid
+  equipmentId        String     @map("equipment_id") @db.Uuid
+  position           Int
   // As quoted, so later catalogue changes do not rewrite issued documents.
-  name        String
-  code        String
-  description String?
-  quantity    Int
-  rate        Decimal    @db.Decimal(12, 2)
-  ratePeriod  RatePeriod @map("rate_period")
-  rateUnits   Int        @map("rate_units")
-  gross       Decimal    @db.Decimal(14, 2)
-  discount    Decimal    @db.Decimal(14, 2)
-  amount      Decimal    @db.Decimal(14, 2)
+  name               String
+  code               String
+  description        String?
+  quantity           Int
+  rate               Decimal    @db.Decimal(12, 2)
+  ratePeriod         RatePeriod @map("rate_period")
+  rateUnits          Int        @map("rate_units")
+  gross              Decimal    @db.Decimal(14, 2)
+  discount           Decimal    @db.Decimal(14, 2)
+  amount             Decimal    @db.Decimal(14, 2)
+  // Progress. Returned counts goods received back (or written off); settled counts those
+  // inspected, which is when stock moves and the reservation shrinks.
+  dispatchedQuantity Int        @default(0) @map("dispatched_quantity")
+  returnedQuantity   Int        @default(0) @map("returned_quantity")
+  settledQuantity    Int        @default(0) @map("settled_quantity")
 
   parent    RentalOrder @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Cascade)
   equipment Equipment   @relation(fields: [tenantId, equipmentId], references: [tenantId, id], onDelete: Restrict)
@@ -954,4 +978,185 @@ model RentalOrderStatusHistory {
 
   @@index([tenantId, orderId])
   @@map("rental_order_status_history")
+}
+
+enum DispatchStatus {
+  DISPATCHED
+  ACKNOWLEDGED
+}
+
+enum ReturnStatus {
+  RECEIVED
+  INSPECTED
+}
+
+enum ReturnCondition {
+  GOOD
+  DAMAGED
+  MISSING_PARTS
+  MAINTENANCE
+  MISSING
+}
+
+enum MissingResolution {
+  OPEN
+  RECOVERED
+  WRITTEN_OFF
+}
+
+model Dispatch {
+  id                   String         @id @default(uuid(7)) @db.Uuid
+  tenantId             String         @map("tenant_id") @db.Uuid
+  branchId             String         @map("branch_id") @db.Uuid
+  orderId              String         @map("order_id") @db.Uuid
+  number               String
+  status               DispatchStatus @default(DISPATCHED)
+  dispatchedAt         DateTime       @map("dispatched_at") @db.Timestamptz(3)
+  preparedById         String         @map("prepared_by_id") @db.Uuid
+  dispatchedBy         String         @map("dispatched_by")
+  receivedBy           String?        @map("received_by")
+  acknowledgedAt       DateTime?      @map("acknowledged_at") @db.Timestamptz(3)
+  notes                String?
+  internalRemarks      String?        @map("internal_remarks")
+  deliveryInstructions String?        @map("delivery_instructions")
+  createdAt            DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order      RentalOrder      @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict)
+  branch     Branch           @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  preparedBy TenantMembership @relation(fields: [tenantId, preparedById], references: [tenantId, id], onDelete: Restrict)
+  items      DispatchItem[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, orderId])
+  @@index([tenantId, dispatchedAt])
+  @@map("dispatches")
+}
+
+model DispatchItem {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  tenantId    String  @map("tenant_id") @db.Uuid
+  dispatchId  String  @map("dispatch_id") @db.Uuid
+  equipmentId String  @map("equipment_id") @db.Uuid
+  name        String
+  code        String
+  quantity    Int
+  condition   String
+  accessories String?
+  remarks     String?
+
+  dispatch  Dispatch       @relation(fields: [tenantId, dispatchId], references: [tenantId, id], onDelete: Cascade)
+  equipment Equipment      @relation(fields: [tenantId, equipmentId], references: [tenantId, id], onDelete: Restrict)
+  units     DispatchUnit[]
+
+  @@unique([tenantId, equipmentId, id])
+  @@unique([dispatchId, equipmentId])
+  @@map("dispatch_items")
+}
+
+/// One serialized unit on one hand-over, until it is inspected back in.
+model DispatchUnit {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  dispatchItemId String    @map("dispatch_item_id") @db.Uuid
+  equipmentId    String    @map("equipment_id") @db.Uuid
+  unitId         String    @map("unit_id") @db.Uuid
+  assetNumber    String    @map("asset_number")
+  serialNumber   String?   @map("serial_number")
+  returnItemId   String?   @map("return_item_id") @db.Uuid
+  // Partial unique index (unit_id where null) in the migration: a unit is out at most once.
+  settledAt      DateTime? @map("settled_at") @db.Timestamptz(3)
+
+  item       DispatchItem         @relation(fields: [tenantId, equipmentId, dispatchItemId], references: [tenantId, equipmentId, id], onDelete: Cascade)
+  unit       EquipmentUnit        @relation(fields: [tenantId, equipmentId, unitId], references: [tenantId, equipmentId, id], onDelete: Restrict)
+  returnItem EquipmentReturnItem? @relation(fields: [returnItemId], references: [id], onDelete: Restrict)
+
+  @@unique([dispatchItemId, unitId])
+  @@index([tenantId, unitId])
+  @@index([returnItemId])
+  @@map("dispatch_units")
+}
+
+model EquipmentReturn {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  tenantId      String       @map("tenant_id") @db.Uuid
+  branchId      String       @map("branch_id") @db.Uuid
+  orderId       String       @map("order_id") @db.Uuid
+  number        String
+  status        ReturnStatus @default(RECEIVED)
+  returnedAt    DateTime     @map("returned_at") @db.Timestamptz(3)
+  returnedBy    String?      @map("returned_by")
+  notes         String?
+  receivedById  String       @map("received_by_id") @db.Uuid
+  inspectedById String?      @map("inspected_by_id") @db.Uuid
+  inspectedAt   DateTime?    @map("inspected_at") @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order       RentalOrder           @relation(fields: [tenantId, orderId], references: [tenantId, id], onDelete: Restrict)
+  branch      Branch                @relation(fields: [tenantId, branchId], references: [tenantId, id], onDelete: Restrict)
+  receivedBy  TenantMembership      @relation("returnReceivedBy", fields: [tenantId, receivedById], references: [tenantId, id], onDelete: Restrict)
+  inspectedBy TenantMembership?     @relation("returnInspectedBy", fields: [tenantId, inspectedById], references: [tenantId, id], onDelete: Restrict)
+  items       EquipmentReturnItem[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, number])
+  @@index([tenantId, orderId])
+  @@index([tenantId, returnedAt])
+  @@map("equipment_returns")
+}
+
+model EquipmentReturnItem {
+  id                 String @id @default(uuid(7)) @db.Uuid
+  tenantId           String @map("tenant_id") @db.Uuid
+  returnId           String @map("return_id") @db.Uuid
+  equipmentId        String @map("equipment_id") @db.Uuid
+  name               String
+  code               String
+  quantity           Int
+  // The order line as it stood when this was received.
+  orderedQuantity    Int    @map("ordered_quantity")
+  dispatchedQuantity Int    @map("dispatched_quantity")
+  previouslyReturned Int    @map("previously_returned")
+
+  return      EquipmentReturn    @relation(fields: [tenantId, returnId], references: [tenantId, id], onDelete: Cascade)
+  equipment   Equipment          @relation(fields: [tenantId, equipmentId], references: [tenantId, id], onDelete: Restrict)
+  units       DispatchUnit[]
+  inspections ReturnInspection[]
+
+  @@unique([tenantId, id])
+  @@unique([returnId, equipmentId])
+  @@map("equipment_return_items")
+}
+
+/// The outcome for some of a returned line. Anything other than GOOD is the damage or
+/// missing record.
+model ReturnInspection {
+  id                 String             @id @default(uuid(7)) @db.Uuid
+  tenantId           String             @map("tenant_id") @db.Uuid
+  returnItemId       String             @map("return_item_id") @db.Uuid
+  unitId             String?            @map("unit_id") @db.Uuid
+  condition          ReturnCondition
+  quantity           Int
+  remarks            String?
+  missingAccessories String?            @map("missing_accessories")
+  maintenanceId      String?            @map("maintenance_id") @db.Uuid
+  resolution         MissingResolution?
+  // Missing goods not yet recovered or written off.
+  openQuantity       Int                @default(0) @map("open_quantity")
+  repairCost         Decimal?           @map("repair_cost") @db.Decimal(12, 2)
+  replacementCost    Decimal?           @map("replacement_cost") @db.Decimal(12, 2)
+  potentialCharge    Decimal?           @map("potential_charge") @db.Decimal(12, 2)
+  internalRemarks    String?            @map("internal_remarks")
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  returnItem  EquipmentReturnItem @relation(fields: [tenantId, returnItemId], references: [tenantId, id], onDelete: Cascade)
+  maintenance Maintenance?        @relation(fields: [tenantId, maintenanceId], references: [tenantId, id], onDelete: Restrict)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, condition, createdAt])
+  @@index([returnItemId])
+  @@map("return_inspections")
 }

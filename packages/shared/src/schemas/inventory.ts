@@ -12,7 +12,15 @@ export const UNIT_STATUSES = [
   "LOST",
   "RETIRED",
 ] as const;
-export const MOVEMENT_TYPES = ["INITIAL", "STOCK_IN", "STOCK_OUT", "CORRECTION"] as const;
+export const MOVEMENT_TYPES = [
+  "INITIAL",
+  "STOCK_IN",
+  "STOCK_OUT",
+  "CORRECTION",
+  "DISPATCH",
+  "RETURN",
+  "WRITE_OFF",
+] as const;
 export const ADJUSTMENT_TYPES = ["STOCK_IN", "STOCK_OUT", "CORRECTION"] as const;
 export const MAINTENANCE_TYPES = ["REPAIR", "SERVICE", "INSPECTION", "OTHER"] as const;
 export const MAINTENANCE_STATUSES = ["PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"] as const;

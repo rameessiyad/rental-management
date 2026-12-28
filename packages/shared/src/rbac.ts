@@ -23,6 +23,10 @@ export const Permission = {
   QUOTATION_APPROVE: "quotation:approve",
   ORDER_READ: "order:read",
   ORDER_MANAGE: "order:manage",
+  DISPATCH_READ: "dispatch:read",
+  DISPATCH_MANAGE: "dispatch:manage",
+  RETURN_READ: "return:read",
+  RETURN_MANAGE: "return:manage",
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];
 
@@ -73,6 +77,10 @@ export const SYSTEM_ROLES: Record<RoleKey, SystemRole> = {
       Permission.QUOTATION_APPROVE,
       Permission.ORDER_READ,
       Permission.ORDER_MANAGE,
+      Permission.DISPATCH_READ,
+      Permission.DISPATCH_MANAGE,
+      Permission.RETURN_READ,
+      Permission.RETURN_MANAGE,
     ],
   },
   staff: {
@@ -89,6 +97,10 @@ export const SYSTEM_ROLES: Record<RoleKey, SystemRole> = {
       Permission.QUOTATION_READ,
       Permission.QUOTATION_MANAGE,
       Permission.ORDER_READ,
+      Permission.DISPATCH_READ,
+      Permission.DISPATCH_MANAGE,
+      Permission.RETURN_READ,
+      Permission.RETURN_MANAGE,
     ],
   },
 };

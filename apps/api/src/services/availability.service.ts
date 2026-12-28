@@ -28,10 +28,17 @@ interface Scope {
   excludeBookingId?: string;
 }
 
+/** Orders that may have goods with the customer. */
+const ACTIVE_ORDERS = ["PARTIALLY_DISPATCHED", "DISPATCHED", "PARTIALLY_RETURNED"] as const;
+
 /**
  * Current stock at a branch and what bookings have committed during `span`. Maintenance,
- * damaged, lost, retired and rented-out stock is left out of the usable figure; open
- * maintenance has no end date, so it counts against every period.
+ * damaged, lost and retired stock is left out of the usable figure; open maintenance has no
+ * end date, so it counts against every period.
+ *
+ * Rented-out stock stays in the figure, because the booking behind its order already claims
+ * it: subtracting both would count it twice. What is out is claimed until it is inspected
+ * back in, without end once it is overdue.
  */
 export async function loadStock(
   tx: Transaction,
@@ -43,12 +50,11 @@ export async function loadStock(
     where: { tenantId, branchId, equipmentId: { in: ids } },
   });
   const units = await tx.equipmentUnit.findMany({
-    // Bookings do not change a unit's status, so RENTED here means out of the building.
     where: {
       tenantId,
       branchId,
       equipmentId: { in: ids },
-      status: { in: ["AVAILABLE", "RESERVED"] },
+      status: { in: ["AVAILABLE", "RESERVED", "RENTED"] },
     },
     orderBy: { assetNumber: "asc" },
   });
@@ -59,18 +65,70 @@ export async function loadStock(
       booking: {
         branchId,
         id: excludeBookingId ? { not: excludeBookingId } : undefined,
-        startAt: { lt: new Date(span.end) },
-        endAt: { gt: new Date(span.start) },
-        ...holdsStock(),
+        OR: [
+          {
+            startAt: { lt: new Date(span.end) },
+            endAt: { gt: new Date(span.start) },
+            ...holdsStock(),
+          },
+          // Overdue or early hand-overs fall outside the booked period.
+          { order: { status: { in: [...ACTIVE_ORDERS] } } },
+        ],
       },
     },
     select: {
       equipmentId: true,
       quantity: true,
       allocations: { select: { unitId: true } },
-      booking: { select: { startAt: true, endAt: true } },
+      booking: {
+        select: {
+          startAt: true,
+          endAt: true,
+          order: {
+            select: {
+              items: {
+                select: { equipmentId: true, dispatchedQuantity: true, settledQuantity: true },
+              },
+              dispatches: {
+                select: {
+                  items: { select: { units: { select: { unitId: true, settledAt: true } } } },
+                },
+              },
+            },
+          },
+        },
+      },
     },
   });
+
+  const now = Date.now();
+  const demandsOf = (line: (typeof lines)[number]) => {
+    const { startAt, endAt, order } = line.booking;
+    const progress = order?.items.find((item) => item.equipmentId === line.equipmentId);
+    const handed = order?.dispatches.flatMap((d) => d.items).flatMap((item) => item.units) ?? [];
+    const allocated = line.allocations.map((allocation) => allocation.unitId);
+    const own = new Set(allocated);
+    const out = (progress?.dispatchedQuantity ?? 0) - (progress?.settledQuantity ?? 0);
+    const period = { start: startAt.getTime(), end: endAt.getTime() };
+    const gone = new Set(handed.map((unit) => unit.unitId));
+    return [
+      // Not handed over yet.
+      {
+        ...period,
+        quantity: line.quantity - (progress?.dispatchedQuantity ?? 0),
+        unitIds: allocated.filter((id) => !gone.has(id)),
+      },
+      // With the customer, or back and awaiting inspection.
+      {
+        start: Math.min(period.start, now),
+        end: period.end <= now ? Number.POSITIVE_INFINITY : period.end,
+        quantity: out,
+        unitIds: handed
+          .filter((unit) => !unit.settledAt && (own.size === 0 || own.has(unit.unitId)))
+          .map((unit) => unit.unitId),
+      },
+    ].filter((demand) => demand.quantity > 0);
+  };
 
   return new Map<string, LoadedStock>(
     equipment.map(({ id, trackingType }) => {
@@ -79,23 +137,14 @@ export async function loadStock(
       return [
         id,
         {
-          // When dispatch arrives, stock sent out against a booking must not also be counted
-          // here as rented, or it would be subtracted twice.
-          quantity: row ? row.quantity - row.maintenanceQuantity - row.rentedQuantity : 0,
+          quantity: row ? row.quantity - row.maintenanceQuantity : 0,
           unitIds: trackingType === "SERIALIZED" ? own.map((unit) => unit.id) : null,
           units: own.map(({ id: unitId, assetNumber, serialNumber }) => ({
             id: unitId,
             assetNumber,
             serialNumber,
           })),
-          demands: lines
-            .filter((line) => line.equipmentId === id)
-            .map((line) => ({
-              start: line.booking.startAt.getTime(),
-              end: line.booking.endAt.getTime(),
-              quantity: line.quantity,
-              unitIds: line.allocations.map((allocation) => allocation.unitId),
-            })),
+          demands: lines.filter((line) => line.equipmentId === id).flatMap(demandsOf),
         },
       ];
     }),
