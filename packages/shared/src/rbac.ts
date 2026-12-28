@@ -10,6 +10,10 @@ export const Permission = {
   MEMBER_MANAGE: "member:manage",
   ROLE_READ: "role:read",
   ROLE_ASSIGN: "role:assign",
+  EQUIPMENT_READ: "equipment:read",
+  EQUIPMENT_MANAGE: "equipment:manage",
+  INVENTORY_ADJUST: "inventory:adjust",
+  MAINTENANCE_MANAGE: "maintenance:manage",
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];
 
@@ -47,12 +51,16 @@ export const SYSTEM_ROLES: Record<RoleKey, SystemRole> = {
       Permission.BRANCH_MANAGE,
       Permission.MEMBER_READ,
       Permission.ROLE_READ,
+      Permission.EQUIPMENT_READ,
+      Permission.EQUIPMENT_MANAGE,
+      Permission.INVENTORY_ADJUST,
+      Permission.MAINTENANCE_MANAGE,
     ],
   },
   staff: {
     name: "Staff",
     description: "Works within the branches",
     rank: 1,
-    permissions: [Permission.TENANT_READ, Permission.BRANCH_READ],
+    permissions: [Permission.TENANT_READ, Permission.BRANCH_READ, Permission.EQUIPMENT_READ],
   },
 };

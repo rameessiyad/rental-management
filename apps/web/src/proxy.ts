@@ -4,6 +4,9 @@ import { NextResponse, type NextRequest } from "next/server";
 const PROTECTED = [
   "/dashboard",
   "/equipment",
+  "/categories",
+  "/stock",
+  "/maintenance",
   "/rentals",
   "/customers",
   "/reports",

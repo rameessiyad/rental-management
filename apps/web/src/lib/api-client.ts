@@ -5,7 +5,7 @@ import { API_PREFIX, type ApiFailure, type ApiResponse } from "@rental/shared";
  * store or attach here; an expired access token is renewed once and the call repeated.
  */
 
-type Method = "GET" | "POST" | "PUT" | "PATCH";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export type ApiResult<T> = ApiResponse<T> & { status: number };
 
 const offline: ApiFailure = {

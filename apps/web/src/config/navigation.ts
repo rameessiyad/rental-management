@@ -4,11 +4,14 @@ import {
   Building,
   Building2,
   ClipboardList,
+  Layers,
   LayoutDashboard,
   Palette,
   Settings,
+  Tags,
   UserCog,
   Users,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,12 +32,6 @@ export interface ModulePlaceholder extends NavItem {
 
 /** Modules that do not exist yet. Each renders an empty state until it is built. */
 export const modulePlaceholders = {
-  equipment: {
-    label: "Equipment",
-    href: "/equipment",
-    icon: Boxes,
-    description: "Your catalogue of rentable assets, their condition and availability.",
-  },
   rentals: {
     label: "Rentals",
     href: "/rentals",
@@ -63,18 +60,21 @@ export const modulePlaceholders = {
 
 export type ModuleSlug = keyof typeof modulePlaceholders;
 
+const inventory: NavItem[] = [
+  { label: "Equipment", href: "/equipment", icon: Boxes },
+  { label: "Categories", href: "/categories", icon: Tags },
+  { label: "Stock Overview", href: "/stock", icon: Layers },
+  { label: "Maintenance", href: "/maintenance", icon: Wrench },
+];
+
 const dashboard: NavItem = { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard };
 
 export const navigation: NavSection[] = [
   {
     title: "Operations",
-    items: [
-      dashboard,
-      modulePlaceholders.equipment,
-      modulePlaceholders.rentals,
-      modulePlaceholders.customers,
-    ],
+    items: [dashboard, modulePlaceholders.rentals, modulePlaceholders.customers],
   },
+  { title: "Inventory", items: inventory },
   {
     title: "Manage",
     items: [modulePlaceholders.reports],

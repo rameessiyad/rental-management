@@ -48,6 +48,12 @@ Settings holds the company profile, branches and staff. Staff join through an em
 **Invitation email needs `SMTP_URL` and `MAIL_FROM`.** Without them nothing is delivered; in
 development the message, including the link, is written to the API log instead.
 
+## Equipment and inventory
+
+Equipment is tracked either unit by unit (serialized) or as a quantity per branch (bulk). Bulk
+quantities change only through recorded adjustments, and open maintenance records hold stock out
+of availability. Images are https links; no file upload service is configured.
+
 ## Getting started
 
 Requirements: Node.js 22.12+ or 24+, and npm 10+. Run all commands from the repository root.
