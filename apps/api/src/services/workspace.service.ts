@@ -40,7 +40,15 @@ export async function createWorkspace(tx: Transaction, userId: string, data: Wor
   });
   const tenantId = tenant.id;
 
-  await tx.branch.create({ data: { tenantId, name: data.name, code: "MAIN" } });
+  await tx.branch.create({
+    data: {
+      tenantId,
+      name: data.name,
+      code: "MAIN",
+      country: data.country,
+      isDefault: true,
+    },
+  });
   await tx.tenantMembership.create({ data: { tenantId, userId } });
   await tx.tenantBusinessType.createMany({
     data: types.map((type) => ({ tenantId, businessTypeId: type.id })),

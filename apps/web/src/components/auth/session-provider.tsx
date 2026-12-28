@@ -15,6 +15,10 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api-client";
 
 const Context = createContext<SessionContext | null>(null);
+const RefreshContext = createContext<() => Promise<void>>(async () => {});
+
+/** Re-reads who is signed in, after something shown from the session has changed. */
+export const useRefreshSession = () => useContext(RefreshContext);
 
 export function useSession(): SessionContext {
   const session = useContext(Context);
@@ -72,7 +76,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [load]);
 
-  if (session) return <Context.Provider value={session}>{children}</Context.Provider>;
+  if (session) {
+    return (
+      <RefreshContext.Provider value={load}>
+        <Context.Provider value={session}>{children}</Context.Provider>
+      </RefreshContext.Provider>
+    );
+  }
 
   return (
     <div className="grid min-h-dvh place-items-center p-6 text-center">

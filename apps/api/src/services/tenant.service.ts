@@ -1,6 +1,7 @@
 import type { TenantProfile, UpdateTenantData, WorkspaceData } from "@rental/shared";
 import { HttpError } from "../lib/http-error";
 import { db } from "../lib/prisma";
+import { blankToNull } from "../lib/values";
 import { usableMembership, type TenantContext } from "./context.service";
 import { createWorkspace, resolveBusinessTypes } from "./workspace.service";
 
@@ -21,6 +22,14 @@ export async function getTenantProfile({ id }: TenantContext): Promise<TenantPro
     country: tenant.country,
     currency: tenant.currency,
     contactPhone: tenant.contactPhone,
+    alternatePhone: tenant.alternatePhone,
+    businessEmail: tenant.businessEmail,
+    website: tenant.website,
+    addressLine1: tenant.addressLine1,
+    addressLine2: tenant.addressLine2,
+    city: tenant.city,
+    state: tenant.state,
+    postalCode: tenant.postalCode,
     businessTypes: tenant.businessTypes.map(({ businessType }) => businessType.key),
     branches: tenant.branches.map((branch) => ({
       id: branch.id,
@@ -32,14 +41,11 @@ export async function getTenantProfile({ id }: TenantContext): Promise<TenantPro
 }
 
 export async function updateTenant(context: TenantContext, data: UpdateTenantData) {
-  const { businessTypes, contactPhone, ...fields } = data;
+  const { businessTypes, name, country, currency, ...optional } = data;
   await db().$transaction(async (tx) => {
     await tx.tenant.update({
       where: { id: context.id },
-      data: {
-        ...fields,
-        ...(contactPhone === undefined ? {} : { contactPhone: contactPhone || null }),
-      },
+      data: { ...blankToNull(optional), name, country, currency },
     });
     if (businessTypes) {
       const types = await resolveBusinessTypes(tx, businessTypes, "body.businessTypes");

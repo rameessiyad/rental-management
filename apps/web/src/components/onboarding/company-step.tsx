@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { companySchema, COUNTRY_CODES, DEFAULT_CURRENCY, type CompanyInput } from "@rental/shared";
+import { companySchema, DEFAULT_CURRENCY, type CompanyInput } from "@rental/shared";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { SubmitButton } from "@/components/auth/submit-button";
@@ -10,13 +10,7 @@ import { NativeSelect } from "@/components/common/native-select";
 import { FormSection, StepActions } from "@/components/onboarding/form-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
-function options(codes: readonly string[], type: "region" | "currency") {
-  const names = new Intl.DisplayNames(["en"], { type });
-  return codes
-    .map((code) => ({ code, name: names.of(code) ?? code }))
-    .sort((a, b) => a.name.localeCompare(b.name, "en"));
-}
+import { countryOptions, currencyOptions } from "@/lib/intl";
 
 interface CompanyStepProps {
   defaultValues: CompanyInput;
@@ -33,8 +27,8 @@ export function CompanyStep({ defaultValues, onBack, onNext }: CompanyStepProps)
     formState: { errors },
   } = useForm<CompanyInput>({ resolver: zodResolver(companySchema), defaultValues });
 
-  const countries = useMemo(() => options(COUNTRY_CODES, "region"), []);
-  const currencies = useMemo(() => options(Intl.supportedValuesOf("currency"), "currency"), []);
+  const countries = useMemo(() => countryOptions(), []);
+  const currencies = useMemo(() => currencyOptions(), []);
 
   return (
     <form noValidate method="post" onSubmit={handleSubmit(onNext)} className="space-y-7">

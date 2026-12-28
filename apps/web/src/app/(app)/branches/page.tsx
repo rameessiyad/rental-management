@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { ModulePlaceholder } from "@/components/layout/module-placeholder";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Branches" };
-
+/** Branches moved under Settings; old links keep working. */
 export default function BranchesPage() {
-  return <ModulePlaceholder slug="branches" />;
+  redirect("/settings/branches");
 }

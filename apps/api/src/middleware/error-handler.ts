@@ -15,13 +15,20 @@ function fromBodyParser(error: unknown): HttpError | null {
   return null;
 }
 
+/** Two serializable transactions collided (Prisma P2034). The caller can simply retry. */
+function fromWriteConflict(error: unknown): HttpError | null {
+  if ((error as { code?: unknown } | null)?.code !== "P2034") return null;
+  return HttpError.conflict("Someone else changed this at the same time. Try again.");
+}
+
 export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next) => {
   if (res.headersSent) {
     next(error);
     return;
   }
 
-  const known = error instanceof HttpError ? error : fromBodyParser(error);
+  const known =
+    error instanceof HttpError ? error : (fromBodyParser(error) ?? fromWriteConflict(error));
 
   // Unknown errors are logged in full but never described to the client.
   if (!known) req.log.error({ err: error }, "Unhandled error");

@@ -14,7 +14,7 @@ import * as auth from "../services/auth.service";
 import { loadAuthContext, toSessionContext } from "../services/context.service";
 import * as sessions from "../services/session.service";
 
-async function respondSignedIn(
+export async function respondSignedIn(
   res: Response,
   status: number,
   userId: string,

@@ -34,6 +34,13 @@ function perAccount(limit: number, options: Partial<Options> = {}) {
   });
 }
 
+/** Password guesses against one invitation. Runs after validation. */
+export const limitInvitationAttempts = () =>
+  limiter(10, {
+    keyGenerator: (_req, res) => String(res.locals.input.body.token),
+    skipSuccessfulRequests: true,
+  });
+
 export const limitByIp = () => limiter(env.AUTH_RATE_LIMIT);
 export const limitRefresh = () => limiter(env.AUTH_RATE_LIMIT * 10);
 export const limitFailedLogins = () => perAccount(10, { skipSuccessfulRequests: true });

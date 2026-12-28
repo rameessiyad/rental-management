@@ -1,9 +1,16 @@
-import type { RoleKey, UpdateTenantData, WorkspaceData } from "@rental/shared";
+import type {
+  InviteStaffData,
+  MembershipStatus,
+  RoleKey,
+  UpdateTenantData,
+  WorkspaceData,
+} from "@rental/shared";
 import type { Request, Response } from "express";
 import { HttpError } from "../lib/http-error";
 import { input } from "../lib/request";
 import { authOf, tenantOf } from "../middleware/authenticate";
 import { listTenants, loadAuthContext, toSessionContext } from "../services/context.service";
+import * as invitations from "../services/invitation.service";
 import * as members from "../services/member.service";
 import * as tenants from "../services/tenant.service";
 
@@ -51,6 +58,34 @@ export async function listRoles(_req: Request, res: Response) {
 export async function assignRole(_req: Request, res: Response) {
   const { body, params } = input<{ role: RoleKey }, { membershipId: string }>(res);
   await members.assignRole(tenantOf(res), params.membershipId, body.role);
+  res.json({ success: true, data: null });
+}
+
+export async function setMemberBranch(_req: Request, res: Response) {
+  const { body, params } = input<{ branchId: string | null }, { membershipId: string }>(res);
+  await members.setBranch(tenantOf(res), params.membershipId, body.branchId);
+  res.json({ success: true, data: null });
+}
+
+export async function setMemberStatus(_req: Request, res: Response) {
+  const { body, params } = input<{ status: MembershipStatus }, { membershipId: string }>(res);
+  await members.setStatus(tenantOf(res), params.membershipId, body.status);
+  res.json({ success: true, data: null });
+}
+
+export async function listInvitations(_req: Request, res: Response) {
+  res.json({ success: true, data: await invitations.listInvitations(tenantOf(res)) });
+}
+
+export async function invite(_req: Request, res: Response) {
+  const data = input<InviteStaffData>(res).body;
+  const created = await invitations.createInvitation(tenantOf(res), data);
+  res.status(201).json({ success: true, data: created });
+}
+
+export async function revokeInvitation(_req: Request, res: Response) {
+  const { params } = input<unknown, { invitationId: string }>(res);
+  await invitations.revokeInvitation(tenantOf(res), params.invitationId);
   res.json({ success: true, data: null });
 }
 

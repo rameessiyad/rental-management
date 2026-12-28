@@ -1,5 +1,8 @@
 import {
   assignRoleSchema,
+  inviteStaffSchema,
+  memberBranchSchema,
+  memberStatusSchema,
   Permission,
   switchTenantSchema,
   updateTenantSchema,
@@ -36,6 +39,39 @@ export function tenantRoutes(): Router {
     requirePermission(Permission.ROLE_ASSIGN),
     validate({ params: z.object({ membershipId: uuidSchema }), body: assignRoleSchema }),
     controller.assignRole,
+  );
+
+  const memberParams = z.object({ membershipId: uuidSchema });
+  router.patch(
+    "/current/members/:membershipId/branch",
+    requirePermission(Permission.MEMBER_MANAGE),
+    validate({ params: memberParams, body: memberBranchSchema }),
+    controller.setMemberBranch,
+  );
+  router.patch(
+    "/current/members/:membershipId/status",
+    requirePermission(Permission.MEMBER_MANAGE),
+    validate({ params: memberParams, body: memberStatusSchema }),
+    controller.setMemberStatus,
+  );
+
+  router.get(
+    "/current/invitations",
+    requirePermission(Permission.MEMBER_READ),
+    controller.listInvitations,
+  );
+  router.post(
+    "/current/invitations",
+    requirePermission(Permission.MEMBER_MANAGE),
+    limitByIp(),
+    validate({ body: inviteStaffSchema }),
+    controller.invite,
+  );
+  router.post(
+    "/current/invitations/:invitationId/revoke",
+    requirePermission(Permission.MEMBER_MANAGE),
+    validate({ params: z.object({ invitationId: uuidSchema }) }),
+    controller.revokeInvitation,
   );
 
   return router;

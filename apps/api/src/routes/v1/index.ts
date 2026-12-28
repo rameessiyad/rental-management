@@ -1,7 +1,9 @@
 import { Router } from "express";
 import { businessTypes } from "../../controllers/tenant.controller";
 import { authRoutes } from "./auth.routes";
+import { branchRoutes } from "./branch.routes";
 import { healthRoutes } from "./health.routes";
+import { invitationRoutes } from "./invitation.routes";
 import { tenantRoutes } from "./tenant.routes";
 
 export function v1Routes(): Router {
@@ -14,6 +16,8 @@ export function v1Routes(): Router {
   });
   router.use("/auth", authRoutes());
   router.use("/tenants", tenantRoutes());
+  router.use("/branches", branchRoutes());
+  router.use("/invitations", invitationRoutes());
   // Public: the registration form needs it before an account exists.
   router.get("/business-types", businessTypes);
 

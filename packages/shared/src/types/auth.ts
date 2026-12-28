@@ -1,3 +1,4 @@
+import type { MembershipStatus } from "../enums";
 import type { Permission, RoleKey } from "../rbac";
 
 export interface AuthUser {
@@ -34,6 +35,21 @@ export interface BranchSummary {
   isActive: boolean;
 }
 
+export interface BranchDetail extends BranchSummary {
+  isDefault: boolean;
+  contactPerson: string | null;
+  phone: string | null;
+  email: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+  postalCode: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface TenantProfile {
   id: string;
   name: string;
@@ -41,6 +57,14 @@ export interface TenantProfile {
   country: string | null;
   currency: string | null;
   contactPhone: string | null;
+  alternatePhone: string | null;
+  businessEmail: string | null;
+  website: string | null;
+  addressLine1: string | null;
+  addressLine2: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
   businessTypes: string[];
   branches: BranchSummary[];
 }
@@ -51,6 +75,40 @@ export interface MemberSummary {
   fullName: string;
   email: string;
   role: RoleKey | null;
+  status: MembershipStatus;
+  branchId: string | null;
+  branchName: string | null;
+  joinedAt: string;
+}
+
+/** An invitation that has not been accepted or revoked. */
+export interface InvitationSummary {
+  id: string;
+  fullName: string;
+  email: string;
+  role: RoleKey | null;
+  branchId: string | null;
+  branchName: string | null;
+  invitedBy: string;
+  createdAt: string;
+  expiresAt: string;
+  expired: boolean;
+}
+
+export interface InvitationCreated {
+  invitation: InvitationSummary;
+  /** False when no mail server is configured, so nothing was delivered. */
+  emailConfigured: boolean;
+}
+
+/** What the holder of a valid invitation link is shown before accepting. */
+export interface InvitationPreview {
+  companyName: string;
+  email: string;
+  fullName: string;
+  roleName: string;
+  branchName: string | null;
+  accountExists: boolean;
 }
 
 export interface RoleSummary {

@@ -40,6 +40,14 @@ packages/
   config/              Shared TypeScript, ESLint and Prettier configuration
 ```
 
+## Company, branches and staff
+
+Settings holds the company profile, branches and staff. Staff join through an emailed link
+(`/accept-invitation`) that works once and expires after 7 days.
+
+**Invitation email needs `SMTP_URL` and `MAIL_FROM`.** Without them nothing is delivered; in
+development the message, including the link, is written to the API log instead.
+
 ## Getting started
 
 Requirements: Node.js 22.12+ or 24+, and npm 10+. Run all commands from the repository root.
@@ -64,7 +72,7 @@ cp apps/web/.env.example apps/web/.env
 | `apps/api/.env` | `DATABASE_URL`             | In production      | Neon **pooled** connection, used at runtime |
 | `apps/api/.env` | `DIRECT_URL`               | For migrations     | Neon **direct** connection, used by the CLI |
 | `apps/api/.env` | `JWT_ACCESS_SECRET`        | In production      | Signs access tokens, 32+ characters         |
-| `apps/api/.env` | `SMTP_URL`, `MAIL_FROM`    | In production      | Sends password reset emails                 |
+| `apps/api/.env` | `SMTP_URL`, `MAIL_FROM`    | In production      | Password reset and invitations              |
 | `apps/api/.env` | `APP_URL`                  | In production      | Web address used in emailed links           |
 | `apps/api/.env` | `CORS_ORIGINS`             | In production      | Web origins allowed to make changes         |
 | `apps/api/.env` | `TRUST_PROXY`              | No (`loopback`)    | Proxies trusted for the client IP           |

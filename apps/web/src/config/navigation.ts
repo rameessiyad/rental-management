@@ -1,10 +1,13 @@
 import {
   BarChart3,
   Boxes,
+  Building,
   Building2,
   ClipboardList,
   LayoutDashboard,
+  Palette,
   Settings,
+  UserCog,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -50,12 +53,6 @@ export const modulePlaceholders = {
     icon: BarChart3,
     description: "Utilisation, revenue and operational reporting.",
   },
-  branches: {
-    label: "Branches",
-    href: "/branches",
-    icon: Building2,
-    description: "Locations, their stock and the teams who run them.",
-  },
   settings: {
     label: "Settings",
     href: "/settings",
@@ -80,12 +77,40 @@ export const navigation: NavSection[] = [
   },
   {
     title: "Manage",
-    items: [modulePlaceholders.reports, modulePlaceholders.branches],
+    items: [modulePlaceholders.reports],
   },
 ];
 
 /** Pinned to the foot of the sidebar, apart from the sections above. */
 export const settingsItem: NavItem = modulePlaceholders.settings;
+
+/** Pages listed under Settings. */
+export const settingsChildren: (NavItem & { description: string })[] = [
+  {
+    label: "Company Profile",
+    href: "/settings/company",
+    icon: Building,
+    description: "Business details, contacts, address and categories",
+  },
+  {
+    label: "Branches",
+    href: "/settings/branches",
+    icon: Building2,
+    description: "Locations, their contacts and the default branch",
+  },
+  {
+    label: "Staff & Roles",
+    href: "/settings/staff",
+    icon: UserCog,
+    description: "Invitations, roles and branch assignments",
+  },
+  {
+    label: "Appearance",
+    href: "/settings/appearance",
+    icon: Palette,
+    description: "Color mode, accent color and interface preferences",
+  },
+];
 
 export function findNavItem(pathname: string): NavItem | undefined {
   return [...navigation.flatMap((section) => section.items), settingsItem].find(
@@ -95,5 +120,5 @@ export function findNavItem(pathname: string): NavItem | undefined {
 
 /** Titles for pages nested under a navigation item. */
 export const childPageLabels: Record<string, string> = {
-  "/settings/appearance": "Appearance",
+  ...Object.fromEntries(settingsChildren.map((item) => [item.href, item.label])),
 };
